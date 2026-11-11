@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 e inferiores: copia la base de datos a la cuenta de Google -->
+<full-backup-content>
+    <include domain="database" path="finca_cafe.db" />
+    <include domain="database" path="finca_cafe.db-wal" />
+    <include domain="database" path="finca_cafe.db-shm" />
+</full-backup-content>
