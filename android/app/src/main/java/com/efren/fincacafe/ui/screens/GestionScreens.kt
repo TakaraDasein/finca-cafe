@@ -28,6 +28,7 @@ fun RecoleccionScreen(vm: FincaViewModel) {
     val loteActivo by vm.loteActivo.collectAsState()
     val tarifa by vm.tarifa.collectAsState()
     val fecha by vm.fecha.collectAsState()
+    val valores by vm.valorDia.collectAsState()
     var dialogo by remember { mutableStateOf(false) }
     var calcPara by remember { mutableStateOf<com.efren.fincacafe.data.Trabajador?>(null) }
 
@@ -55,10 +56,12 @@ fun RecoleccionScreen(vm: FincaViewModel) {
         items(trabajadores, key = { it.id }) { t ->
             val kg = kilos[t.id] ?: 0.0
             Card(Modifier.fillMaxWidth().clickable { calcPara = t }) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    com.efren.fincacafe.ui.components.AvatarTrabajador(t.nombre, 48.dp)
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(t.nombre, fontWeight = FontWeight.Bold)
-                        Text("${"%.1f".format(kg)} kg" + ((t.precioKg ?: tarifa?.precioKg)?.let { " · ${pesos(kg * it)}" } ?: ""))
+                        Text("${"%.1f".format(kg)} kg" + (if (kg > 0) " · ${pesos(valores[t.id] ?: 0L)}" else ""))
                     }
                     TextButton(onClick = { vm.deshacer(t.id) }, enabled = kg > 0) { Text("↶") }
                     OutlinedButton(onClick = { vm.sumarKilos(t.id, 1.0) }) { Text("+1") }
@@ -170,15 +173,22 @@ internal fun Pantalla(
     titulo: String, accion: String, onAccion: () -> Unit,
     contenido: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(titulo, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-            Button(onClick = onAccion) { Text(accion) }
+    val volver = LocalVolver.current
+    val ilu = LocalIlustracion.current
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        Row(Modifier.padding(top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (volver != null) IconButton(volver) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
+            if (ilu != null) { ilu(); Spacer(Modifier.width(10.dp)) }
+            Text(titulo, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            FilledTonalButton(onClick = onAccion) { Text(accion) }
         }
-        Spacer(Modifier.height(12.dp))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), content = contenido)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp), content = contenido)
     }
 }
+
+/** La sección actual le pasa a [Pantalla] cómo volver a la Mesa y su ilustración. */
+internal val LocalVolver = staticCompositionLocalOf<(() -> Unit)?> { null }
+internal val LocalIlustracion = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
 
 @Composable
 internal fun Formulario(

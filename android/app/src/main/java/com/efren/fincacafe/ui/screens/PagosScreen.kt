@@ -77,6 +77,8 @@ fun PagosScreen(vm: FincaViewModel) {
             Card(onClick = { abierto = if (abierto == t.id) null else t.id }, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        com.efren.fincacafe.ui.components.AvatarTrabajador(t.nombre, 44.dp)
+                        Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(t.nombre, fontWeight = FontWeight.Bold)
                             Text("${"%.1f".format(pendientes[t.id] ?: 0.0)} kg" +

@@ -233,6 +233,7 @@ data class TandaResumen(
 
 // ---------- Resultados de consultas ----------
 data class KilosTrabajador(val trabajadorId: Long, val kilos: Double)
+data class KgValor(val trabajadorId: Long, val kilos: Double, val valor: Long)
 
 /** Lo pendiente de pago de un trabajador en un rango. */
 data class Pendiente(
@@ -285,6 +286,8 @@ interface FincaDao {
     @Insert suspend fun insertRecoleccion(r: Recoleccion): Long
     @Query("SELECT trabajadorId, SUM(kilos) AS kilos FROM recoleccion WHERE fechaEpochDay = :dia GROUP BY trabajadorId")
     fun kilosPorTrabajador(dia: Long): Flow<List<KilosTrabajador>>
+    @Query("SELECT trabajadorId, SUM(kilos) AS kilos, CAST(ROUND(SUM(kilos*precioKg)) AS INTEGER) AS valor FROM recoleccion WHERE fechaEpochDay = :dia GROUP BY trabajadorId")
+    fun kgValorDia(dia: Long): Flow<List<KgValor>>
     @Query("SELECT loteId, SUM(kilos) AS kilos FROM recoleccion WHERE fechaEpochDay BETWEEN :desde AND :hasta GROUP BY loteId")
     fun kilosPorLote(desde: Long, hasta: Long): Flow<List<KilosLote>>
     @Query("DELETE FROM recoleccion WHERE id = (SELECT MAX(id) FROM recoleccion WHERE trabajadorId = :t AND fechaEpochDay = :dia AND pagoId IS NULL)")

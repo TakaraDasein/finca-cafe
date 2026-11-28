@@ -1,7 +1,9 @@
 package com.efren.fincacafe.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -10,59 +12,160 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.efren.fincacafe.lunar.LunarCalendar
 import com.efren.fincacafe.ui.FincaViewModel
-import com.efren.fincacafe.ui.components.AnimatedMoon
+import com.efren.fincacafe.ui.components.*
 import com.efren.fincacafe.ui.theme.Noche
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/** Destinos que se abren desde la Mesa. */
+enum class Seccion { COSECHA, PAGOS, BENEFICIO, LUNA, LOTES, RIEGOS }
+
+/** Mesa de la finca: tablero de tarjetas ilustradas. Cada tarjeta abre su sección a pantalla completa. */
 @Composable
-fun InicioScreen(vm: FincaViewModel, onRiegos: () -> Unit = {}) {
+fun MesaScreen(vm: FincaViewModel, abrir: (Seccion) -> Unit) {
     val luna = remember { LunarCalendar.info(LocalDate.now()) }
     val kilos by vm.kilosHoy.collectAsState()
+    val trabajadores by vm.trabajadores.collectAsState()
+    val lotes by vm.lotes.collectAsState()
+    val tarifa by vm.tarifa.collectAsState()
     val ultimo by vm.ultimoRiego.collectAsState()
-    val fmt = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale("es"))
+    val tandas by remember { vm.tandas() }.collectAsState(emptyList())
+    val desdeCosecha = remember { rangosLote(vm.hoy)[2].second }
+    val resumen by remember { vm.resumenLotes(desdeCosecha, vm.hoy) }.collectAsState(emptyList())
+    LaunchedEffect(Unit) { vm.fecha.value = vm.hoy }
+    val kgHoy = kilos.values.sum()
+    val activas = tandas.count { it.tanda.finMillis == null }
+    val diasRiego = ultimo?.let { vm.hoy - it }
+    val fecha = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale("es")))
 
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // Encabezado: fecha y resumen del día
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(fecha.replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelLarge)
+                Text("La Mesa", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            }
+            AnimatedMoon(luna.iluminacion, luna.creciente, Modifier.size(44.dp))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Resumen("Hoy", "%.1f".format(kgHoy), "kg", Modifier.weight(1f), destacado = true)
+            Resumen("Recolectores", "${trabajadores.size}", "", Modifier.weight(1f))
+            Resumen("En beneficio", "$activas", if (activas == 1) "tanda" else "tandas", Modifier.weight(1f))
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tarjeta("Cosecha", "%.1f kg hoy".format(kgHoy), Modifier.weight(1f), { abrir(Seccion.COSECHA) }) { IluCosecha() }
+            Tarjeta("Pagos", tarifa?.let { "${pesos(it.precioKg)} / kg" } ?: "Fija el precio", Modifier.weight(1f),
+                { abrir(Seccion.PAGOS) }) { IluPagos() }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tarjeta("Beneficio", if (activas == 0) "Sin tandas" else "$activas en proceso", Modifier.weight(1f),
+                { abrir(Seccion.BENEFICIO) }) { IluBeneficio() }
+            Tarjeta("Luna", luna.fase.nombre, Modifier.weight(1f), { abrir(Seccion.LUNA) }, oscura = true) {
+                AnimatedMoon(luna.iluminacion, luna.creciente, Modifier.size(72.dp))
+            }
+        }
+        TarjetaAncha("Lotes", "${lotes.size} lotes · ${"%.0f".format(resumen.sumOf { it.kilos })} kg esta cosecha",
+            { abrir(Seccion.LOTES) }) { IluLotes(64.dp) }
+        TarjetaAncha(
+            "Riegos",
+            if (diasRiego == null) "Sin registros" else "Último hace $diasRiego días",
+            { abrir(Seccion.RIEGOS) }, alerta = diasRiego != null && diasRiego > 5,
+        ) { IluRiego(64.dp) }
+        Spacer(Modifier.height(80.dp)) // espacio para el botón flotante
+    }
+}
+
+@Composable
+private fun Resumen(titulo: String, valor: String, unidad: String, modifier: Modifier, destacado: Boolean = false) {
+    Surface(modifier, shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(titulo, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(valor, fontSize = 24.sp, fontWeight = FontWeight.Bold,
+                    color = if (destacado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                if (unidad.isNotEmpty()) Text(" $unidad", style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(bottom = 4.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Tarjeta(
+    titulo: String, sub: String, modifier: Modifier, onClick: () -> Unit,
+    oscura: Boolean = false, ilu: @Composable () -> Unit,
+) {
+    Surface(
+        onClick = onClick, modifier = modifier.heightIn(min = 176.dp), shape = RoundedCornerShape(26.dp),
+        color = if (oscura) Noche else MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            ilu()
+            Spacer(Modifier.height(18.dp))
+            Text(titulo, fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                color = if (oscura) Color(0xFFEEEEEE) else MaterialTheme.colorScheme.onSurface)
+            Text(sub, style = MaterialTheme.typography.bodySmall,
+                color = if (oscura) Color(0xFFBDBDC7) else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun TarjetaAncha(titulo: String, sub: String, onClick: () -> Unit, alerta: Boolean = false, ilu: @Composable () -> Unit) {
+    Surface(
+        onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, if (alerta) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            ilu()
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(titulo, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(sub, style = MaterialTheme.typography.bodySmall,
+                    color = if (alerta) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text("›", fontSize = 28.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Calendario lunar (antes era el Inicio). */
+@Composable
+fun LunaScreen() {
+    val luna = remember { LunarCalendar.info(LocalDate.now()) }
+    val fmt = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale("es"))
+    val volver = LocalVolver.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("☕ Finca Café", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-
-        Card(colors = CardDefaults.cardColors(containerColor = Noche, contentColor = Color(0xFFEEEEEE))) {
-            Column(Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AnimatedMoon(luna.iluminacion, luna.creciente, Modifier.size(110.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(luna.fase.nombre, style = MaterialTheme.typography.titleLarge)
-                        Text(luna.fecha.format(fmt), style = MaterialTheme.typography.bodySmall)
-                        Text("Iluminación ${(luna.iluminacion * 100).toInt()}% · día ${"%.1f".format(luna.edadDias)}",
-                            style = MaterialTheme.typography.bodySmall)
-                        AssistChip(onClick = {}, label = { Text("Actividad radicular: ${luna.fase.raiz.name.lowercase()}") })
-                    }
-                }
-                Text(luna.fase.descripcion, Modifier.padding(top = 8.dp))
-                Text("Labores recomendadas", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-                luna.fase.labores.forEach { Text("• $it") }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (volver != null) IconButton(volver) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
+            Text("Calendario lunar", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        }
+        Surface(shape = RoundedCornerShape(26.dp), color = Noche, contentColor = Color(0xFFEEEEEE)) {
+            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                AnimatedMoon(luna.iluminacion, luna.creciente, Modifier.size(180.dp))
+                Text(luna.fase.nombre, style = MaterialTheme.typography.headlineSmall)
+                Text(luna.fecha.format(fmt), style = MaterialTheme.typography.bodySmall)
+                Text("Iluminación ${(luna.iluminacion * 100).toInt()}% · día ${"%.1f".format(luna.edadDias)}",
+                    style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(8.dp))
+                AssistChip(onClick = {}, label = { Text("Actividad radicular: ${luna.fase.raiz.name.lowercase()}") })
             }
         }
-
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
-                Text("Recolectado hoy", style = MaterialTheme.typography.labelMedium)
-                Text("${"%.1f".format(kilos.values.sum())} kg", style = MaterialTheme.typography.headlineMedium)
-            }
-        }
-
-        val dias = ultimo?.let { vm.hoy - it }
-        Card(onClick = onRiegos, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
-                Text("Último riego", style = MaterialTheme.typography.labelMedium)
-                Text(if (dias == null) "Sin registros" else "hace $dias días",
-                    style = MaterialTheme.typography.headlineMedium)
-                if (dias != null && dias > 5) Text("⚠ Revisar humedad del suelo", color = MaterialTheme.colorScheme.error)
-            }
-        }
+        Text(luna.fase.descripcion)
+        Text("Labores recomendadas", fontWeight = FontWeight.Bold)
+        luna.fase.labores.forEach { Text("• $it") }
     }
 }

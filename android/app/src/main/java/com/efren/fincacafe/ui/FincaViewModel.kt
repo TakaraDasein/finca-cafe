@@ -28,8 +28,13 @@ class FincaViewModel(private val dao: FincaDao) : ViewModel() {
     val fecha = MutableStateFlow(hoy)
     val kilosHoy: StateFlow<Map<Long, Double>> =
         fecha.flatMapLatest { dao.kilosPorTrabajador(it) }.map { l -> l.associate { it.trabajadorId to it.kilos } }.state(emptyMap())
+    val valorDia: StateFlow<Map<Long, Long>> =
+        fecha.flatMapLatest { dao.kgValorDia(it) }.map { l -> l.associate { it.trabajadorId to it.valor } }.state(emptyMap())
     val tarifa = dao.tarifaVigente(hoy).state(null)
     val pagos = dao.pagos().state(emptyList())
+
+    /** Acción rápida desde la Mesa: abrir directamente el formulario de nueva tanda. */
+    val abrirNuevaTanda = MutableStateFlow(false)
 
     /** Lote activo de la jornada: lo que se recolecte se asigna a este lote. */
     val loteActivo = MutableStateFlow<Long?>(null)

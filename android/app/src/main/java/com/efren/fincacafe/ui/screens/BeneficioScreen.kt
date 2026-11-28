@@ -50,8 +50,10 @@ private fun ahora(): Long {
 @Composable
 fun BeneficioScreen(vm: FincaViewModel) {
     val tandas by remember { vm.tandas() }.collectAsState(emptyList())
+    val pedida by vm.abrirNuevaTanda.collectAsState()
     var nueva by remember { mutableStateOf(false) }
     var abierta by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(pedida) { if (pedida) { nueva = true; vm.abrirNuevaTanda.value = false } }
 
     Pantalla("Beneficio", "+ Tanda", { nueva = true }) {
         if (tandas.isEmpty()) item {
