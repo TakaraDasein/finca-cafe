@@ -10,7 +10,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -30,7 +30,7 @@ private val TABS = listOf(
     Tab("inicio", "Inicio", Icons.Filled.Home),
     Tab("recoleccion", "Cosecha", Icons.Filled.Person),
     Tab("pagos", "Pagos", Icons.Filled.ShoppingCart),
-    Tab("riegos", "Riegos", Icons.Filled.Refresh),
+    Tab("beneficio", "Beneficio", Icons.Filled.DateRange),
     Tab("fincas", "Fincas", Icons.Filled.Place),
 )
 
@@ -63,9 +63,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }) { pad ->
                     NavHost(nav, startDestination = "inicio", modifier = Modifier.padding(pad)) {
-                        composable("inicio") { InicioScreen(vm) }
+                        composable("inicio") { InicioScreen(vm, onRiegos = { nav.navigate("riegos") }) }
                         composable("recoleccion") { RecoleccionScreen(vm) }
                         composable("pagos") { PagosScreen(vm) }
+                        composable("beneficio") { BeneficioScreen(vm) }
                         composable("riegos") { RiegosScreen(vm) }
                         composable("fincas") { FincasScreen(vm) }
                     }

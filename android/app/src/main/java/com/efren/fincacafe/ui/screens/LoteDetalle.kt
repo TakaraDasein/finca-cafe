@@ -36,6 +36,9 @@ fun LoteDetalle(vm: FincaViewModel, lote: Lote, onCerrar: () -> Unit) {
     val r = resumen.firstOrNull { it.loteId == lote.id }
     val kg = r?.kilos ?: 0.0
     val maxDia = porDia.maxOfOrNull { it.kilos } ?: 1.0
+    val tandas by remember(lote.id) { vm.tandas(lote.id) }.collectAsState(emptyList())
+    var nuevaTanda by remember { mutableStateOf(false) }
+    var tandaAbierta by remember { mutableStateOf<Long?>(null) }
 
     Dialog(onCerrar, DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
@@ -63,6 +66,14 @@ fun LoteDetalle(vm: FincaViewModel, lote: Lote, onCerrar: () -> Unit) {
                         Dato("Días / recolectores", "${r?.dias ?: 0} / ${r?.trabajadores ?: 0}", Modifier.weight(1f))
                     }
                 }
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Beneficio (tandas)", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        TextButton({ nuevaTanda = true }) { Text("+ Tanda") }
+                    }
+                    if (tandas.isEmpty()) Text("Aún no hay café de este lote en proceso.", style = MaterialTheme.typography.bodySmall)
+                }
+                items(tandas, key = { "t" + it.tanda.id }) { TarjetaTanda(it) { tandaAbierta = it.tanda.id } }
                 item { Text("Quién recogió", style = MaterialTheme.typography.titleMedium) }
                 if (porTrab.isEmpty()) item { Text("Sin recolección en este rango.") }
                 items(porTrab) { k ->
@@ -85,6 +96,8 @@ fun LoteDetalle(vm: FincaViewModel, lote: Lote, onCerrar: () -> Unit) {
             }
         }
     }
+    if (nuevaTanda) NuevaTanda(vm, lote) { nuevaTanda = false }
+    tandaAbierta?.let { TandaDetalle(vm, it) { tandaAbierta = null } }
 }
 
 @Composable

@@ -19,7 +19,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun InicioScreen(vm: FincaViewModel) {
+fun InicioScreen(vm: FincaViewModel, onRiegos: () -> Unit = {}) {
     val luna = remember { LunarCalendar.info(LocalDate.now()) }
     val kilos by vm.kilosHoy.collectAsState()
     val ultimo by vm.ultimoRiego.collectAsState()
@@ -56,7 +56,7 @@ fun InicioScreen(vm: FincaViewModel) {
         }
 
         val dias = ultimo?.let { vm.hoy - it }
-        Card(Modifier.fillMaxWidth()) {
+        Card(onClick = onRiegos, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
                 Text("Último riego", style = MaterialTheme.typography.labelMedium)
                 Text(if (dias == null) "Sin registros" else "hace $dias días",

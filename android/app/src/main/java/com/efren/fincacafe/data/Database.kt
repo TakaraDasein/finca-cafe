@@ -89,8 +89,9 @@ data class Pago(
         ForeignKey(Trabajador::class, ["id"], ["trabajadorId"], onDelete = ForeignKey.RESTRICT),
         ForeignKey(Lote::class, ["id"], ["loteId"], onDelete = ForeignKey.SET_NULL),
         ForeignKey(Pago::class, ["id"], ["pagoId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(Tanda::class, ["id"], ["tandaId"], onDelete = ForeignKey.SET_NULL),
     ],
-    indices = [Index("trabajadorId"), Index("fechaEpochDay"), Index("loteId"), Index("pagoId")],
+    indices = [Index("trabajadorId"), Index("fechaEpochDay"), Index("loteId"), Index("pagoId"), Index("tandaId")],
 )
 data class Recoleccion(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -100,6 +101,7 @@ data class Recoleccion(
     val kilos: Double,
     @ColumnInfo(defaultValue = "0") val precioKg: Long = 0,
     val pagoId: Long? = null,
+    val tandaId: Long? = null, // tanda de beneficio a la que entró este café
 )
 
 @Entity(
@@ -153,6 +155,80 @@ data class Riego(
     val fechaEpochDay: Long,
     val litros: Double,
     val minutos: Int = 0,
+)
+
+// ---------- Beneficio / procesamiento ----------
+
+/** Etapas del beneficio. Cada método usa un subconjunto en este orden. */
+enum class Etapa(val nombre: String, val alertaHoras: Int?) {
+    DESPULPADO("Despulpado", 12),
+    FERMENTACION("Fermentación", 36),
+    LAVADO("Lavado", 12),
+    SECADO("Secado", 24 * 20),
+    TRILLA("Trilla", null),
+    TOSTION("Tostión", null),
+    EMPAQUE("Empaque", null),
+}
+
+enum class Metodo(val nombre: String, val etapas: List<Etapa>) {
+    LAVADO("Lavado", Etapa.entries),
+    HONEY("Honey", listOf(Etapa.DESPULPADO, Etapa.SECADO, Etapa.TRILLA, Etapa.TOSTION, Etapa.EMPAQUE)),
+    NATURAL("Natural", listOf(Etapa.SECADO, Etapa.TRILLA, Etapa.TOSTION, Etapa.EMPAQUE)),
+}
+
+/** Una tanda (batch) de café de un lote que pasa por el beneficio. */
+@Entity(
+    tableName = "tanda",
+    foreignKeys = [ForeignKey(Lote::class, ["id"], ["loteId"], onDelete = ForeignKey.RESTRICT)],
+    indices = [Index("loteId")],
+)
+data class Tanda(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val loteId: Long,
+    val codigo: String,
+    val inicioMillis: Long,
+    val kgCereza: Double,
+    val metodo: String = Metodo.LAVADO.name,
+    val finMillis: Long? = null, // cerrada
+    val notas: String = "",
+)
+
+/** Paso de una tanda por una etapa: cuándo empezó/terminó y con cuánto salió. */
+@Entity(
+    tableName = "etapa_tanda",
+    foreignKeys = [ForeignKey(Tanda::class, ["id"], ["tandaId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("tandaId")],
+)
+data class EtapaTanda(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val tandaId: Long,
+    val etapa: String,
+    val inicioMillis: Long,
+    val finMillis: Long? = null,
+    val kgSalida: Double? = null,
+    val notas: String = "",
+)
+
+/** Lecturas durante una etapa (humedad del grano en secado, temperatura en fermentación/tostión). */
+@Entity(
+    tableName = "medicion",
+    foreignKeys = [ForeignKey(EtapaTanda::class, ["id"], ["etapaId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("etapaId")],
+)
+data class Medicion(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val etapaId: Long,
+    val millis: Long,
+    val humedad: Double? = null,
+    val temperatura: Double? = null,
+)
+
+data class TandaResumen(
+    @Embedded val tanda: Tanda,
+    val lote: String,
+    val etapaActual: String?,
+    val etapaInicio: Long?,
+    val ultimaHumedad: Double?,
 )
 
 // ---------- Resultados de consultas ----------
@@ -303,6 +379,53 @@ interface FincaDao {
         WHERE loteId=:lote AND fechaEpochDay BETWEEN :d AND :h GROUP BY fechaEpochDay ORDER BY fechaEpochDay DESC""")
     fun kilosLotePorDia(lote: Long, d: Long, h: Long): Flow<List<KilosDia>>
 
+    // ----- Beneficio -----
+    @Insert suspend fun insertTanda(t: Tanda): Long
+    @Update suspend fun updateTanda(t: Tanda)
+    @Insert suspend fun insertEtapa(e: EtapaTanda): Long
+    @Update suspend fun updateEtapa(e: EtapaTanda)
+    @Insert suspend fun insertMedicion(m: Medicion): Long
+    @Query("DELETE FROM tanda WHERE id=:id") suspend fun borrarTanda(id: Long)
+
+    @Query("""SELECT t.*, l.nombre AS lote,
+          e.etapa AS etapaActual, e.inicioMillis AS etapaInicio,
+          (SELECT m.humedad FROM medicion m JOIN etapa_tanda e2 ON e2.id = m.etapaId
+             WHERE e2.tandaId = t.id AND m.humedad IS NOT NULL ORDER BY m.millis DESC LIMIT 1) AS ultimaHumedad
+        FROM tanda t JOIN lote l ON l.id = t.loteId
+        LEFT JOIN etapa_tanda e ON e.tandaId = t.id AND e.finMillis IS NULL
+        WHERE (:lote IS NULL OR t.loteId = :lote)
+        ORDER BY (t.finMillis IS NULL) DESC, t.inicioMillis DESC""")
+    fun tandas(lote: Long?): Flow<List<TandaResumen>>
+
+    @Query("SELECT * FROM tanda WHERE id=:id") fun tanda(id: Long): Flow<Tanda?>
+    @Query("SELECT * FROM etapa_tanda WHERE tandaId=:t ORDER BY inicioMillis, id") fun etapas(t: Long): Flow<List<EtapaTanda>>
+    @Query("""SELECT m.* FROM medicion m JOIN etapa_tanda e ON e.id = m.etapaId
+        WHERE e.tandaId=:t ORDER BY m.millis""") fun mediciones(t: Long): Flow<List<Medicion>>
+    @Query("SELECT COUNT(*) FROM tanda WHERE loteId=:lote") suspend fun contarTandas(lote: Long): Int
+
+    /** Café de un lote recolectado en un rango que aún no entró a ninguna tanda. */
+    @Query("SELECT IFNULL(SUM(kilos),0) FROM recoleccion WHERE loteId=:lote AND tandaId IS NULL AND fechaEpochDay BETWEEN :d AND :h")
+    fun kgSinTanda(lote: Long, d: Long, h: Long): Flow<Double>
+    @Query("UPDATE recoleccion SET tandaId=:t WHERE loteId=:lote AND tandaId IS NULL AND fechaEpochDay BETWEEN :d AND :h")
+    suspend fun asignarRecolecciones(t: Long, lote: Long, d: Long, h: Long)
+
+    /** Crea la tanda, abre su primera etapa y le enlaza la recolección del rango. */
+    @Transaction
+    suspend fun crearTanda(t: Tanda, d: Long, h: Long, vincular: Boolean): Long {
+        val id = insertTanda(t)
+        if (vincular) asignarRecolecciones(id, t.loteId, d, h)
+        insertEtapa(EtapaTanda(tandaId = id, etapa = Metodo.valueOf(t.metodo).etapas.first().name, inicioMillis = t.inicioMillis))
+        return id
+    }
+
+    /** Termina la etapa abierta y, si hay siguiente, la abre; si no, cierra la tanda. */
+    @Transaction
+    suspend fun avanzar(tanda: Tanda, actual: EtapaTanda, kgSalida: Double?, siguiente: Etapa?, ahora: Long) {
+        updateEtapa(actual.copy(finMillis = ahora, kgSalida = kgSalida))
+        if (siguiente != null) insertEtapa(EtapaTanda(tandaId = tanda.id, etapa = siguiente.name, inicioMillis = ahora))
+        else updateTanda(tanda.copy(finMillis = ahora))
+    }
+
     // ----- Riegos -----
     @Query("SELECT * FROM riego ORDER BY fechaEpochDay DESC LIMIT 100") fun riegos(): Flow<List<Riego>>
     @Insert suspend fun insertRiego(r: Riego): Long
@@ -311,10 +434,11 @@ interface FincaDao {
 
 @Database(
     entities = [Finca::class, Lote::class, Trabajador::class, Tarifa::class, Pago::class,
-        Recoleccion::class, Jornal::class, Movimiento::class, Riego::class],
-    version = 3,
+        Recoleccion::class, Jornal::class, Movimiento::class, Riego::class,
+        Tanda::class, EtapaTanda::class, Medicion::class],
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): FincaDao

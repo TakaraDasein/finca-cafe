@@ -112,6 +112,33 @@ class FincaViewModel(private val dao: FincaDao) : ViewModel() {
         dao.liquidar(trabajadorId, d, h, hoy, pend)
     }
 
+    // ----- Beneficio -----
+    fun tandas(lote: Long? = null) = dao.tandas(lote)
+    fun tanda(id: Long) = dao.tanda(id)
+    fun etapas(id: Long) = dao.etapas(id)
+    fun mediciones(id: Long) = dao.mediciones(id)
+    fun kgSinTanda(lote: Long, d: Long, h: Long) = dao.kgSinTanda(lote, d, h)
+
+    fun crearTanda(lote: Lote, kgCereza: Double, metodo: Metodo, desde: Long, hasta: Long, vincular: Boolean) =
+        viewModelScope.launch {
+            val n = dao.contarTandas(lote.id) + 1
+            val iniciales = lote.nombre.split(" ").filter { it.isNotBlank() }.joinToString("") { it.take(1).uppercase() }
+            val codigo = "$iniciales-${LocalDate.ofEpochDay(hasta)}-$n"
+            dao.crearTanda(Tanda(loteId = lote.id, codigo = codigo, inicioMillis = System.currentTimeMillis(),
+                kgCereza = kgCereza, metodo = metodo.name), desde, hasta, vincular)
+        }
+
+    fun avanzar(t: Tanda, actual: EtapaTanda, kgSalida: Double?, siguiente: Etapa?) = viewModelScope.launch {
+        dao.avanzar(t, actual, kgSalida, siguiente, System.currentTimeMillis())
+    }
+
+    fun medir(etapaId: Long, humedad: Double?, temperatura: Double?) = viewModelScope.launch {
+        dao.insertMedicion(Medicion(etapaId = etapaId, millis = System.currentTimeMillis(), humedad = humedad, temperatura = temperatura))
+    }
+
+    fun notaTanda(t: Tanda, nota: String) = viewModelScope.launch { dao.updateTanda(t.copy(notas = nota)) }
+    fun borrarTanda(id: Long) = viewModelScope.launch { dao.borrarTanda(id) }
+
     fun registrarRiego(loteId: Long, litros: Double, minutos: Int) = viewModelScope.launch {
         dao.insertRiego(Riego(loteId = loteId, fechaEpochDay = hoy, litros = litros, minutos = minutos))
     }
