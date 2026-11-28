@@ -12,7 +12,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.efren.fincacafe.ui.FincaViewModel
+import com.efren.fincacafe.ui.components.Calculadora
+import com.efren.fincacafe.ui.components.pesos
 import java.time.LocalDate
 
 // ---------- Recolección ----------
@@ -20,25 +24,47 @@ import java.time.LocalDate
 fun RecoleccionScreen(vm: FincaViewModel) {
     val trabajadores by vm.trabajadores.collectAsState()
     val kilos by vm.kilosHoy.collectAsState()
+    val lotes by vm.lotes.collectAsState()
+    val loteActivo by vm.loteActivo.collectAsState()
+    val tarifa by vm.tarifa.collectAsState()
     var dialogo by remember { mutableStateOf(false) }
+    var calcPara by remember { mutableStateOf<com.efren.fincacafe.data.Trabajador?>(null) }
 
     Pantalla("Recolección de hoy", "+ Trabajador", { dialogo = true }) {
+        item {
+            Text(tarifa?.let { "Precio: ${pesos(it.precioKg)}/kg" } ?: "Sin precio por kg (fíjalo en Pagos)",
+                style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(loteActivo == null, { vm.loteActivo.value = null }, { Text("Sin lote") })
+                lotes.forEach { l -> FilterChip(loteActivo == l.id, { vm.loteActivo.value = l.id }, { Text(l.nombre) }) }
+            }
+        }
         items(trabajadores, key = { it.id }) { t ->
-            Card(Modifier.fillMaxWidth()) {
+            val kg = kilos[t.id] ?: 0.0
+            Card(Modifier.fillMaxWidth().clickable { calcPara = t }) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(t.nombre, fontWeight = FontWeight.Bold)
-                        Text("${"%.1f".format(kilos[t.id] ?: 0.0)} kg")
+                        Text("${"%.1f".format(kg)} kg" + (tarifa?.let { " · ${pesos(kg * it.precioKg)}" } ?: ""))
                     }
+                    TextButton(onClick = { vm.deshacer(t.id) }, enabled = kg > 0) { Text("↶") }
                     OutlinedButton(onClick = { vm.sumarKilos(t.id, 1.0) }) { Text("+1") }
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = { vm.sumarKilos(t.id, 5.0) }) { Text("+5 kg") }
+                    Spacer(Modifier.width(6.dp))
+                    Button(onClick = { calcPara = t }) { Text("kg…") }
                 }
             }
         }
     }
-    if (dialogo) Formulario("Nuevo trabajador", listOf("Nombre"), { dialogo = false }) { v ->
-        if (v[0].isNotBlank()) vm.agregarTrabajador(v[0].trim())
+    calcPara?.let { t ->
+        AlertDialog(
+            onDismissRequest = { calcPara = null },
+            title = { Text("Kilos de ${t.nombre}") },
+            text = { Calculadora(unidad = "kg", textoUsar = "Registrar") { vm.sumarKilos(t.id, it); calcPara = null } },
+            confirmButton = {}, dismissButton = { TextButton({ calcPara = null }) { Text("Cancelar") } },
+        )
+    }
+    if (dialogo) Formulario("Nuevo trabajador", listOf("Nombre", "Cédula (opcional)", "Teléfono (opcional)"), { dialogo = false }) { v ->
+        if (v[0].isNotBlank()) vm.agregarTrabajador(v[0].trim(), v[1].trim(), v[2].trim())
     }
 }
 
@@ -112,7 +138,7 @@ fun FincasScreen(vm: FincaViewModel) {
 
 // ---------- Componentes comunes ----------
 @Composable
-private fun Pantalla(
+internal fun Pantalla(
     titulo: String, accion: String, onAccion: () -> Unit,
     contenido: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
 ) {
@@ -127,7 +153,7 @@ private fun Pantalla(
 }
 
 @Composable
-private fun Formulario(
+internal fun Formulario(
     titulo: String, campos: List<String>, onCerrar: () -> Unit,
     numerico: Boolean = false, onGuardar: (List<String>) -> Unit,
 ) {

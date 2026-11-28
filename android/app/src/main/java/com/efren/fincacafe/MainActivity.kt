@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Refresh
@@ -28,6 +29,7 @@ private data class Tab(val ruta: String, val titulo: String, val icono: ImageVec
 private val TABS = listOf(
     Tab("inicio", "Inicio", Icons.Filled.Home),
     Tab("recoleccion", "Recolección", Icons.Filled.Person),
+    Tab("pagos", "Pagos", Icons.Filled.ShoppingCart),
     Tab("riegos", "Riegos", Icons.Filled.Refresh),
     Tab("fincas", "Fincas", Icons.Filled.Place),
 )
@@ -63,6 +65,7 @@ class MainActivity : ComponentActivity() {
                     NavHost(nav, startDestination = "inicio", modifier = Modifier.padding(pad)) {
                         composable("inicio") { InicioScreen(vm) }
                         composable("recoleccion") { RecoleccionScreen(vm) }
+                        composable("pagos") { PagosScreen(vm) }
                         composable("riegos") { RiegosScreen(vm) }
                         composable("fincas") { FincasScreen(vm) }
                     }
