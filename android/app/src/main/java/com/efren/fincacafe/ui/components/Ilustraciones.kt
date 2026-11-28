@@ -223,6 +223,29 @@ private val Fuego = Color(0xFFE8915A)
 private val Llama = Color(0xFFF2C46D)
 private val Metal = Color(0xFF8C8178)
 
+/** Revalse: tanque con agua; los granos buenos se hunden y los vanos flotan y se retiran. */
+@Composable
+fun IluRevalse(tam: Dp = 64.dp, modifier: Modifier = Modifier) = Lienzo(tam, modifier) { t ->
+    drawRect(Agua.copy(alpha = .28f), Offset(10f, 22f), Size(44f, 34f))
+    val ola = 1.2f * sin(t * 12f * 2f)
+    trazo("M10 ${22 + ola} Q21 ${19 - ola} 32 ${22 + ola} T54 ${22 + ola}", Agua, 2f)
+    for (i in 0 until 4) {                                   // vanos flotando (claros, se mecen)
+        val x = 16f + i * 9f + 2f * sin((t * 12f + i) * 1.6f)
+        drawCircle(Color(0xFFD9B26A), 3f, Offset(x, 22f + ola * .6f - 1f))
+    }
+    for (i in 0 until 4) {                                   // buenos que se hunden
+        val f = ciclo(t, 2.2f, -i * .55f)
+        drawCircle(Cereza.copy(alpha = if (f > .85f) (1 - f) / .15f else 1f), 3.2f, Offset(18f + i * 9f, 26f + 24f * f))
+    }
+    for (i in 0 until 6) drawCircle(Cereza.copy(alpha = .8f), 3f, Offset(15f + i * 7f, 52f))  // fondo
+    trazo("M8 16 V58 H56 V16", Tinta.linea, 2.4f)
+    // malla que retira los vanos
+    rotate(-12f * onda(t, 3f), pivot = Offset(54f, 8f)) {
+        trazo("M54 8 L40 18", Tinta.linea2, 2f)
+        trazo("M36 15 Q40 22 46 19", Tinta.linea2, 2f)
+    }
+}
+
 /** Despulpadora: cerezas que caen a la tolva, tambor girando y pulpa saliendo. */
 @Composable
 fun IluDespulpado(tam: Dp = 64.dp, modifier: Modifier = Modifier) = Lienzo(tam, modifier) { t ->
@@ -356,6 +379,7 @@ fun IluEmpaque(tam: Dp = 64.dp, modifier: Modifier = Modifier) = Lienzo(tam, mod
 /** Ilustración según el nombre de la etapa (enum Etapa.name). */
 @Composable
 fun IluEtapa(etapa: String?, tam: Dp = 64.dp, modifier: Modifier = Modifier) = when (etapa) {
+    "REVALSE" -> IluRevalse(tam, modifier)
     "DESPULPADO" -> IluDespulpado(tam, modifier)
     "FERMENTACION" -> IluFermentacion(tam, modifier)
     "LAVADO" -> IluLavado(tam, modifier)

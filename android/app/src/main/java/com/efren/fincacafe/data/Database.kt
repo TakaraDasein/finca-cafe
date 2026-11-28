@@ -161,6 +161,7 @@ data class Riego(
 
 /** Etapas del beneficio. Cada método usa un subconjunto en este orden. */
 enum class Etapa(val nombre: String, val alertaHoras: Int?) {
+    REVALSE("Revalse", 6),       // flotación: se retiran vanos, brocados y pasillas
     DESPULPADO("Despulpado", 12),
     FERMENTACION("Fermentación", 36),
     LAVADO("Lavado", 12),
@@ -172,8 +173,8 @@ enum class Etapa(val nombre: String, val alertaHoras: Int?) {
 
 enum class Metodo(val nombre: String, val etapas: List<Etapa>) {
     LAVADO("Lavado", Etapa.entries),
-    HONEY("Honey", listOf(Etapa.DESPULPADO, Etapa.SECADO, Etapa.TRILLA, Etapa.TOSTION, Etapa.EMPAQUE)),
-    NATURAL("Natural", listOf(Etapa.SECADO, Etapa.TRILLA, Etapa.TOSTION, Etapa.EMPAQUE)),
+    HONEY("Honey", listOf(Etapa.REVALSE, Etapa.DESPULPADO, Etapa.SECADO, Etapa.TRILLA, Etapa.TOSTION, Etapa.EMPAQUE)),
+    NATURAL("Natural", listOf(Etapa.REVALSE, Etapa.SECADO, Etapa.TRILLA, Etapa.TOSTION, Etapa.EMPAQUE)),
 }
 
 /** Una tanda (batch) de café de un lote que pasa por el beneficio. */
