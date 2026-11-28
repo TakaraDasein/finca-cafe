@@ -214,3 +214,153 @@ fun AvatarTrabajador(nombre: String, tam: Dp = 48.dp, modifier: Modifier = Modif
         }
     }
 }
+
+/* ---------- Ilustraciones por etapa del beneficio ---------- */
+
+private val Agua = Color(0xFF7FB3D5)
+private val Cereza = Color(0xFFB5483B)
+private val Fuego = Color(0xFFE8915A)
+private val Llama = Color(0xFFF2C46D)
+private val Metal = Color(0xFF8C8178)
+
+/** Despulpadora: cerezas que caen a la tolva, tambor girando y pulpa saliendo. */
+@Composable
+fun IluDespulpado(tam: Dp = 64.dp, modifier: Modifier = Modifier) = Lienzo(tam, modifier) { t ->
+    trazo("M14 8 L50 8 L40 24 L24 24 Z", Tinta.linea, 2.2f)                 // tolva
+    for (i in 0 until 3) {                                                    // cerezas cayendo
+        val f = ciclo(t, 1.8f, -i * .6f)
+        drawCircle(Cereza.copy(alpha = 1f - f * .6f), 3.2f, Offset(26f + i * 6f, 2f + 22f * f))
+    }
+    val c = Offset(32f, 36f)
+    drawCircle(Metal, 11f, c)
+    rotate(360f * ciclo(t, 1.5f), pivot = c) {                                // tambor
+        for (k in 0 until 6) rotate(k * 60f, pivot = c) { drawLine(Tinta.linea, c, Offset(32f, 27f), 2f, StrokeCap.Round) }
+    }
+    drawCircle(Tinta.linea, 11f, c, style = Stroke(2.2f))
+    trazo("M6 58 H58", Tinta.linea2, 2f)
+    for (i in 0 until 3) {                                                    // granos y pulpa saliendo
+        val f = ciclo(t, 1.4f, -i * .45f)
+        drawOval(Tinta.c1, Offset(42f + 12f * f, 44f + 10f * f), Size(4.4f, 3.2f))
+        drawCircle(Cereza.copy(alpha = .7f), 2.2f, Offset(22f - 12f * f, 46f + 9f * f))
+    }
+}
+
+/** Fermentación: tanque con burbujas que suben. */
+@Composable
+fun IluFermentacion(tam: Dp = 64.dp, modifier: Modifier = Modifier) = Lienzo(tam, modifier) { t ->
+    drawRect(Tinta.c3.copy(alpha = .55f), Offset(14f, 24f), Size(36f, 30f))
+    val ola = 1.2f * sin(t * 12f * 2.5f)
+    trazo("M14 ${24 + ola} Q23 ${21 - ola} 32 ${24 + ola} T50 ${24 + ola}", Tinta.c1, 2f)
+    for (i in 0 until 9) drawOval(Tinta.c1.copy(alpha = .7f), Offset(17f + (i % 5) * 7f, 44f + (i / 5) * 5f), Size(4.4f, 3.2f))
+    for (i in 0 until 5) {
+        val f = ciclo(t, 2.4f, -i * .5f)
+        val x = 18f + i * 7f + sin((t * 12f + i) * 3f) * 1.2f
+        drawCircle(Color.White.copy(alpha = .55f * (1 - f)), 1.4f + 1.4f * f, Offset(x, 50f - 26f * f))
+    }
+    trazo("M12 20 V56 H52 V20", Tinta.linea, 2.4f)
+    trazo("M30 12 q2 -3 0 -6 M36 14 q2 -3 0 -6", Tinta.linea2.copy(alpha = .4f + .5f * onda(t, 2f)), 1.6f)
+}
+
+/** Lavado: canal con agua corriendo y granos limpios. */
+@Composable
+fun IluLavado(tam: Dp = 64.dp, modifier: Modifier = Modifier) = Lienzo(tam, modifier) { t ->
+    val dx = -12f * ciclo(t, 1.5f)
+    drawRect(Agua.copy(alpha = .25f), Offset(4f, 30f), Size(56f, 18f))
+    for (fila in 0..2) translate(dx + fila * 4f, 0f) {
+        trazo("M-8 ${34 + fila * 5} q3 -2 6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0 t6 0", Agua.copy(alpha = .8f), 1.6f)
+    }
+    for (i in 0 until 5) {
+        val x = (8f + i * 12f + 50f * ciclo(t, 4f)) % 56f + 4f
+        drawOval(Tinta.c1, Offset(x, 38f + (i % 2) * 4f), Size(4.4f, 3.2f))
+    }
+    trazo("M4 26 V50 H60 V26", Tinta.linea, 2.4f)
+    // chorro desde la manguera
+    trazo("M10 8 H22 Q28 8 28 14", Tinta.linea2, 3f)
+    for (i in 0 until 3) {
+        val f = ciclo(t, .9f, -i * .3f)
+        drawCircle(Agua.copy(alpha = 1f - f), 1.8f, Offset(28f, 16f + 14f * f))
+    }
+}
+
+/** Secado: el patio con sol (misma ilustración de Beneficio). */
+@Composable
+fun IluSecado(tam: Dp = 64.dp, modifier: Modifier = Modifier) = IluBeneficio(tam, modifier)
+
+/** Trilla: el pergamino entra a la trilladora y sale grano verde; la cascarilla vuela. */
+@Composable
+fun IluTrilla(tam: Dp = 64.dp, modifier: Modifier = Modifier) = Lienzo(tam, modifier) { t ->
+    val vib = sin(t * 12f * 20f) * .5f
+    translate(vib, 0f) {
+        drawRoundRect(Metal, Offset(16f, 22f), Size(30f, 22f), androidx.compose.ui.geometry.CornerRadius(4f))
+        drawRoundRect(Tinta.linea, Offset(16f, 22f), Size(30f, 22f), androidx.compose.ui.geometry.CornerRadius(4f), style = Stroke(2f))
+        trazo("M20 22 L16 8 H40 L36 22", Tinta.linea, 2f)
+        drawCircle(Tinta.linea2, 4f, Offset(31f, 33f), style = Stroke(1.8f))
+    }
+    for (i in 0 until 3) {                                                   // pergamino entra
+        val f = ciclo(t, 1.6f, -i * .5f)
+        drawOval(Color(0xFFE6D3B3).copy(alpha = 1f - f * .5f), Offset(24f + i * 4f, 2f + 18f * f), Size(4.6f, 3.4f))
+    }
+    for (i in 0 until 3) {                                                   // sale grano verde
+        val f = ciclo(t, 1.4f, -i * .45f)
+        drawOval(Color(0xFF9DB58A), Offset(46f + 10f * f, 40f + 14f * f), Size(4.4f, 3.2f))
+    }
+    for (i in 0 until 4) {                                                   // cascarilla al viento
+        val f = ciclo(t, 2.2f, -i * .55f)
+        val x = 16f - 14f * f; val y = 30f - 18f * f + sin((t * 12f + i) * 4f) * 2f
+        drawLine(Color(0xFFE6D3B3).copy(alpha = 1f - f), Offset(x, y), Offset(x + 2.5f, y - 1f), 1.4f, StrokeCap.Round)
+    }
+    trazo("M6 58 H58", Tinta.linea2, 2f)
+}
+
+/** Tostión: tambor girando sobre la llama, con humo. */
+@Composable
+fun IluTostion(tam: Dp = 64.dp, modifier: Modifier = Modifier) = Lienzo(tam, modifier) { t ->
+    val c = Offset(32f, 30f)
+    drawCircle(Metal, 14f, c)
+    rotate(360f * ciclo(t, 2f), pivot = c) {
+        for (i in 0 until 7) {
+            val a = i * 51f * (PI / 180).toFloat()
+            drawOval(Color(0xFF5A3A22), Offset(c.x + kotlin.math.cos(a) * 8f - 2.2f, c.y + sin(a) * 8f - 1.6f), Size(4.4f, 3.2f))
+        }
+        drawLine(Tinta.linea2, Offset(c.x - 12f, c.y), Offset(c.x + 12f, c.y), 1.4f)
+    }
+    drawCircle(Tinta.linea, 14f, c, style = Stroke(2.2f))
+    for (i in 0 until 3) {                                                   // llamas
+        val h = 6f + 4f * onda(t, .5f, -i * .17f)
+        val x = 24f + i * 8f
+        relleno("M${x - 3} 56 Q$x ${56 - h * 2} ${x + 3} 56 Z", Fuego)
+        relleno("M${x - 1.5f} 56 Q$x ${56 - h} ${x + 1.5f} 56 Z", Llama)
+    }
+    for (i in 0 until 3) {                                                   // humo
+        val f = ciclo(t, 2.6f, -i * .85f)
+        drawCircle(Tinta.linea2.copy(alpha = .5f * (1 - f)), 2f + 3f * f, Offset(44f + 6f * f, 14f - 12f * f))
+    }
+}
+
+/** Empaque: granos tostados que caen al costal. */
+@Composable
+fun IluEmpaque(tam: Dp = 64.dp, modifier: Modifier = Modifier) = Lienzo(tam, modifier) { t ->
+    relleno("M16 26 Q14 58 20 58 H44 Q50 58 48 26 Z", Color(0xFFCDB898))
+    trazo("M16 26 Q14 58 20 58 H44 Q50 58 48 26", Color(0xFF8A7458), 2f)
+    trazo("M14 26 H50", Color(0xFF8A7458), 2.6f)
+    trazo("M24 40 H40 M24 46 H36", Color(0xFF8A7458), 1.6f)
+    for (i in 0 until 4) {
+        val f = ciclo(t, 1.2f, -i * .3f)
+        drawOval(Color(0xFF5A3A22).copy(alpha = if (f > .85f) (1 - f) / .15f else 1f),
+            Offset(28f + (i % 2) * 5f, 2f + 26f * f), Size(4.4f, 3.2f))
+    }
+    val brillo = onda(t, 3f)
+    drawCircle(Color.White.copy(alpha = .15f * brillo), 4f, Offset(42f, 36f))
+}
+
+/** Ilustración según el nombre de la etapa (enum Etapa.name). */
+@Composable
+fun IluEtapa(etapa: String?, tam: Dp = 64.dp, modifier: Modifier = Modifier) = when (etapa) {
+    "DESPULPADO" -> IluDespulpado(tam, modifier)
+    "FERMENTACION" -> IluFermentacion(tam, modifier)
+    "LAVADO" -> IluLavado(tam, modifier)
+    "SECADO" -> IluSecado(tam, modifier)
+    "TRILLA" -> IluTrilla(tam, modifier)
+    "TOSTION" -> IluTostion(tam, modifier)
+    else -> IluEmpaque(tam, modifier)
+}

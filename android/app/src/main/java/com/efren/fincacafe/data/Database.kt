@@ -227,6 +227,7 @@ data class TandaResumen(
     @Embedded val tanda: Tanda,
     val lote: String,
     val etapaActual: String?,
+    val etapaId: Long?,
     val etapaInicio: Long?,
     val ultimaHumedad: Double?,
 )
@@ -391,7 +392,7 @@ interface FincaDao {
     @Query("DELETE FROM tanda WHERE id=:id") suspend fun borrarTanda(id: Long)
 
     @Query("""SELECT t.*, l.nombre AS lote,
-          e.etapa AS etapaActual, e.inicioMillis AS etapaInicio,
+          e.etapa AS etapaActual, e.id AS etapaId, e.inicioMillis AS etapaInicio,
           (SELECT m.humedad FROM medicion m JOIN etapa_tanda e2 ON e2.id = m.etapaId
              WHERE e2.tandaId = t.id AND m.humedad IS NOT NULL ORDER BY m.millis DESC LIMIT 1) AS ultimaHumedad
         FROM tanda t JOIN lote l ON l.id = t.loteId
@@ -427,6 +428,17 @@ interface FincaDao {
         updateEtapa(actual.copy(finMillis = ahora, kgSalida = kgSalida))
         if (siguiente != null) insertEtapa(EtapaTanda(tandaId = tanda.id, etapa = siguiente.name, inicioMillis = ahora))
         else updateTanda(tanda.copy(finMillis = ahora))
+    }
+
+    @Query("UPDATE etapa_tanda SET finMillis=:fin, kgSalida=:kg WHERE id=:id") suspend fun cerrarEtapa(id: Long, fin: Long, kg: Double?)
+    @Query("UPDATE tanda SET finMillis=:fin WHERE id=:id") suspend fun cerrarTanda(id: Long, fin: Long)
+
+    /** Igual que [avanzar] pero solo con ids (para hacerlo desde la tarjeta). */
+    @Transaction
+    suspend fun avanzarId(tandaId: Long, etapaId: Long, kgSalida: Double?, siguiente: Etapa?, ahora: Long) {
+        cerrarEtapa(etapaId, ahora, kgSalida)
+        if (siguiente != null) insertEtapa(EtapaTanda(tandaId = tandaId, etapa = siguiente.name, inicioMillis = ahora))
+        else cerrarTanda(tandaId, ahora)
     }
 
     // ----- Riegos -----

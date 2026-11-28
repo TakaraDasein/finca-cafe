@@ -137,6 +137,10 @@ class FincaViewModel(private val dao: FincaDao) : ViewModel() {
         dao.avanzar(t, actual, kgSalida, siguiente, System.currentTimeMillis())
     }
 
+    fun avanzarId(tandaId: Long, etapaId: Long, kgSalida: Double?, siguiente: Etapa?) = viewModelScope.launch {
+        dao.avanzarId(tandaId, etapaId, kgSalida, siguiente, System.currentTimeMillis())
+    }
+
     fun medir(etapaId: Long, humedad: Double?, temperatura: Double?) = viewModelScope.launch {
         dao.insertMedicion(Medicion(etapaId = etapaId, millis = System.currentTimeMillis(), humedad = humedad, temperatura = temperatura))
     }

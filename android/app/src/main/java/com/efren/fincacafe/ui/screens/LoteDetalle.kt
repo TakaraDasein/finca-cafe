@@ -73,7 +73,7 @@ fun LoteDetalle(vm: FincaViewModel, lote: Lote, onCerrar: () -> Unit) {
                     }
                     if (tandas.isEmpty()) Text("Aún no hay café de este lote en proceso.", style = MaterialTheme.typography.bodySmall)
                 }
-                items(tandas, key = { "t" + it.tanda.id }) { TarjetaTanda(it) { tandaAbierta = it.tanda.id } }
+                items(tandas, key = { "t" + it.tanda.id }) { TarjetaTanda(vm, it) { tandaAbierta = it.tanda.id } }
                 item { Text("Quién recogió", style = MaterialTheme.typography.titleMedium) }
                 if (porTrab.isEmpty()) item { Text("Sin recolección en este rango.") }
                 items(porTrab) { k ->

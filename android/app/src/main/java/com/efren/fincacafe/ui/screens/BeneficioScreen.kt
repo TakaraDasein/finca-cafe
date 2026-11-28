@@ -18,6 +18,9 @@ import androidx.compose.ui.window.DialogProperties
 import com.efren.fincacafe.data.*
 import com.efren.fincacafe.ui.FincaViewModel
 import com.efren.fincacafe.ui.components.Calculadora
+import com.efren.fincacafe.ui.components.IluEtapa
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
@@ -63,44 +66,116 @@ fun BeneficioScreen(vm: FincaViewModel) {
         val activas = tandas.filter { it.tanda.finMillis == null }
         val cerradas = tandas.filter { it.tanda.finMillis != null }
         if (activas.isNotEmpty()) item { Text("En proceso", style = MaterialTheme.typography.titleMedium) }
-        items(activas, key = { it.tanda.id }) { TarjetaTanda(it) { abierta = it.tanda.id } }
+        items(activas, key = { it.tanda.id }) { TarjetaTanda(vm, it) { abierta = it.tanda.id } }
         if (cerradas.isNotEmpty()) item { Text("Terminadas", style = MaterialTheme.typography.titleMedium) }
-        items(cerradas, key = { it.tanda.id }) { TarjetaTanda(it) { abierta = it.tanda.id } }
+        items(cerradas, key = { it.tanda.id }) { TarjetaTanda(vm, it) { abierta = it.tanda.id } }
     }
     if (nueva) NuevaTanda(vm, null) { nueva = false }
     abierta?.let { TandaDetalle(vm, it) { abierta = null } }
 }
 
 @Composable
-internal fun TarjetaTanda(r: TandaResumen, onClick: () -> Unit) {
+internal fun TarjetaTanda(vm: FincaViewModel, r: TandaResumen, onClick: () -> Unit) {
     val now = ahora()
     val e = etapa(r.etapaActual)
+    val metodo = Metodo.valueOf(r.tanda.metodo)
     val enEtapa = r.etapaInicio?.let { now - it } ?: 0
     val alerta = e?.alertaHoras?.let { enEtapa > it * 3_600_000L } == true
+    val siguiente = e?.let { a -> metodo.etapas.getOrNull(metodo.etapas.indexOf(a) + 1) }
+    val terminada = r.tanda.finMillis != null
+    var avanzar by remember { mutableStateOf(false) }
+    var medir by remember { mutableStateOf(false) }
+
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(r.tanda.codigo, fontWeight = FontWeight.Bold)
-                    Text("${r.lote} · ${kg(r.tanda.kgCereza)} kg cereza · ${Metodo.valueOf(r.tanda.metodo).nombre}",
-                        style = MaterialTheme.typography.bodySmall)
+                Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                    Box(Modifier.padding(6.dp)) { IluEtapa(if (terminada) "EMPAQUE" else r.etapaActual, 72.dp) }
                 }
-                if (r.tanda.finMillis != null) Text("✓", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (terminada) "Terminada" else e?.nombre ?: "",
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                        color = if (alerta) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        if (terminada) "Proceso total ${duracion(r.tanda.finMillis!! - r.tanda.inicioMillis)}"
+                        else "lleva ${duracion(enEtapa)}" + (r.ultimaHumedad?.let { " · ${kg(it)}% hum." } ?: ""),
+                        color = if (alerta) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text("${r.tanda.codigo} · ${r.lote} · ${kg(r.tanda.kgCereza)} kg · ${metodo.nombre}",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-            Spacer(Modifier.height(6.dp))
-            if (e != null) {
-                Text(
-                    "${e.nombre} · ${duracion(enEtapa)}" + (r.ultimaHumedad?.let { " · humedad ${kg(it)}%" } ?: ""),
-                    color = if (alerta) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold,
-                )
-                if (alerta) Text("⚠ Lleva más de lo usual en ${e.nombre.lowercase()}", color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall)
-            } else if (r.tanda.finMillis != null) {
-                Text("Proceso total: ${duracion(r.tanda.finMillis - r.tanda.inicioMillis)}", style = MaterialTheme.typography.bodySmall)
+            if (alerta) Text("⚠ Lleva más de lo usual en ${e?.nombre?.lowercase()}", color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+            // Barra de etapas: hecha / actual / pendiente
+            Spacer(Modifier.height(10.dp))
+            val idx = if (terminada) metodo.etapas.size else metodo.etapas.indexOf(e)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                metodo.etapas.forEachIndexed { i, _ ->
+                    Box(Modifier.weight(1f).height(6.dp).background(
+                        when {
+                            i < idx -> MaterialTheme.colorScheme.secondary
+                            i == idx -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.outlineVariant
+                        }, RoundedCornerShape(3.dp)))
+                }
+            }
+            Row(Modifier.padding(top = 4.dp)) {
+                metodo.etapas.forEachIndexed { i, et ->
+                    Text(et.nombre.take(5), Modifier.weight(1f), fontSize = 10.sp, maxLines = 1,
+                        color = if (i == idx) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (!terminada && r.etapaId != null) {
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (e == Etapa.SECADO || e == Etapa.FERMENTACION || e == Etapa.TOSTION)
+                        OutlinedButton({ medir = true }) { Text(if (e == Etapa.SECADO) "Humedad" else "Temp.") }
+                    Button({ avanzar = true }, Modifier.weight(1f)) {
+                        Text(if (siguiente != null) "Pasar a ${siguiente.nombre} ›" else "Terminar tanda ✓", maxLines = 1)
+                    }
+                }
             }
         }
     }
+    if (avanzar && r.etapaId != null && e != null) DialogoAvanzar(e, siguiente, { avanzar = false }) { kgSal, sig ->
+        vm.avanzarId(r.tanda.id, r.etapaId, kgSal, sig)
+    }
+    if (medir && r.etapaId != null) Formulario("Lectura en ${e?.nombre?.lowercase()}",
+        listOf("Humedad del grano %", "Temperatura °C"), { medir = false }, numerico = true) { v ->
+        val h = v[0].replace(',', '.').toDoubleOrNull(); val c = v[1].replace(',', '.').toDoubleOrNull()
+        if (h != null || c != null) vm.medir(r.etapaId, h, c)
+    }
+}
+
+/** Confirmar cambio de etapa: kilos de salida opcionales, o cerrar la tanda. */
+@Composable
+internal fun DialogoAvanzar(actual: Etapa, siguiente: Etapa?, onCerrar: () -> Unit, onAvanzar: (Double?, Etapa?) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IluEtapa(siguiente?.name ?: "EMPAQUE", 48.dp); Spacer(Modifier.width(10.dp))
+                Text(if (siguiente != null) "${actual.nombre} → ${siguiente.nombre}" else "Terminar ${actual.nombre.lowercase()}")
+            }
+        },
+        text = {
+            Column {
+                Text("¿Con cuántos kilos sale de ${actual.nombre.lowercase()}? (opcional)", style = MaterialTheme.typography.bodySmall)
+                Calculadora(unidad = "kg", textoUsar = if (siguiente != null) "Guardar y seguir" else "Guardar y cerrar") { k ->
+                    onAvanzar(k, siguiente); onCerrar()
+                }
+                Row {
+                    TextButton({ onAvanzar(null, siguiente); onCerrar() }) { Text("Sin pesar") }
+                    if (siguiente != null) TextButton({ onAvanzar(null, null); onCerrar() }) { Text("Cerrar tanda aquí") }
+                }
+            }
+        },
+        confirmButton = {}, dismissButton = { TextButton(onCerrar) { Text("Cancelar") } },
+    )
 }
 
 /** Crear tanda: elige lote, toma los kilos recogidos sin procesar y el método. */
@@ -200,6 +275,17 @@ fun TandaDetalle(vm: FincaViewModel, id: Long, onCerrar: () -> Unit) {
                     }
                 }
                 item {
+                    Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            IluEtapa(if (t.finMillis != null) "EMPAQUE" else abierta?.etapa, 140.dp)
+                            Text(if (t.finMillis != null) "Terminada" else actual?.nombre ?: "",
+                                style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                            abierta?.let { Text("lleva ${duracion(now - it.inicioMillis)}") }
+                        }
+                    }
+                }
+                item {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Dato("Cereza", "${kg(t.kgCereza)} kg", Modifier.weight(1f))
                         Dato("Tiempo total", duracion((t.finMillis ?: now) - t.inicioMillis), Modifier.weight(1f))
@@ -232,23 +318,9 @@ fun TandaDetalle(vm: FincaViewModel, id: Long, onCerrar: () -> Unit) {
         }
     }
 
-    if (avanzar && abierta != null && actual != null) AlertDialog(
-        onDismissRequest = { avanzar = false },
-        title = { Text("Fin de ${actual.nombre.lowercase()}") },
-        text = {
-            Column {
-                Text("¿Con cuántos kilos sale? (opcional)", style = MaterialTheme.typography.bodySmall)
-                Calculadora(unidad = "kg", textoUsar = if (siguiente != null) "Guardar y seguir" else "Guardar y cerrar") { k ->
-                    vm.avanzar(t, abierta, k, siguiente); avanzar = false
-                }
-                Row {
-                    TextButton({ vm.avanzar(t, abierta, null, siguiente); avanzar = false }) { Text("Sin pesar") }
-                    if (siguiente != null) TextButton({ vm.avanzar(t, abierta, null, null); avanzar = false }) { Text("Cerrar tanda aquí") }
-                }
-            }
-        },
-        confirmButton = {}, dismissButton = { TextButton({ avanzar = false }) { Text("Cancelar") } },
-    )
+    if (avanzar && abierta != null && actual != null) DialogoAvanzar(actual, siguiente, { avanzar = false }) { k, sig ->
+        vm.avanzar(t, abierta, k, sig)
+    }
     if (medir && abierta != null) Formulario("Lectura en ${actual?.nombre?.lowercase()}",
         listOf("Humedad del grano %", "Temperatura °C"), { medir = false }, numerico = true) { v ->
         val h = v[0].replace(',', '.').toDoubleOrNull(); val c = v[1].replace(',', '.').toDoubleOrNull()
