@@ -48,6 +48,7 @@ data class Trabajador(
     val activo: Boolean = true,
     @ColumnInfo(defaultValue = "") val documento: String = "",
     @ColumnInfo(defaultValue = "") val telefono: String = "",
+    val precioKg: Long? = null, // precio propio; null = usa la tarifa general
 )
 
 @Entity(
@@ -170,6 +171,12 @@ data class Pendiente(
 
 data class KilosLote(val loteId: Long?, val kilos: Double)
 
+data class RegistroKg(val id: Long, val fechaEpochDay: Long, val kilos: Double, val precioKg: Long, val lote: String?)
+data class RegistroValor(val id: Long, val fechaEpochDay: Long, val concepto: String, val valor: Long, val esMovimiento: Boolean)
+data class ResumenLote(val loteId: Long, val kilos: Double, val valor: Long, val trabajadores: Int, val dias: Int)
+data class KilosNombre(val nombre: String, val kilos: Double, val valor: Long)
+data class KilosDia(val fechaEpochDay: Long, val kilos: Double)
+
 data class PagoConNombre(
     @Embedded val pago: Pago,
     val nombre: String,
@@ -190,8 +197,13 @@ interface FincaDao {
     @Insert suspend fun insertTarifa(t: Tarifa): Long
     @Query("SELECT * FROM tarifa WHERE desdeEpochDay <= :dia ORDER BY desdeEpochDay DESC, id DESC LIMIT 1")
     fun tarifaVigente(dia: Long): Flow<Tarifa?>
-    @Query("SELECT precioKg FROM tarifa WHERE desdeEpochDay <= :dia ORDER BY desdeEpochDay DESC, id DESC LIMIT 1")
+    /** Precio vigente ese día; si es anterior a la primera tarifa, usa la primera. */
+    @Query("""SELECT precioKg FROM tarifa ORDER BY (desdeEpochDay <= :dia) DESC,
+        CASE WHEN desdeEpochDay <= :dia THEN -desdeEpochDay ELSE desdeEpochDay END, id DESC LIMIT 1""")
     suspend fun precioVigente(dia: Long): Long?
+    @Query("""UPDATE recoleccion SET precioKg=:precio WHERE precioKg=0 AND pagoId IS NULL
+        AND trabajadorId IN (SELECT id FROM trabajador WHERE precioKg IS NULL)""")
+    suspend fun completarSinPrecio(precio: Long)
 
     // ----- Recolección -----
     @Insert suspend fun insertRecoleccion(r: Recoleccion): Long
@@ -243,6 +255,54 @@ interface FincaDao {
     @Query("SELECT pago.*, trabajador.nombre AS nombre FROM pago JOIN trabajador ON trabajador.id = pago.trabajadorId ORDER BY pago.id DESC LIMIT 50")
     fun pagos(): Flow<List<PagoConNombre>>
 
+    // ----- Trabajador -----
+    @Update suspend fun updateTrabajador(t: Trabajador)
+    @Query("SELECT * FROM trabajador WHERE id = :id") suspend fun trabajador(id: Long): Trabajador?
+
+    // ----- Detalle y corrección (solo lo no liquidado se puede tocar) -----
+    @Query("""SELECT r.id, r.fechaEpochDay, r.kilos, r.precioKg, l.nombre AS lote FROM recoleccion r
+        LEFT JOIN lote l ON l.id = r.loteId
+        WHERE r.trabajadorId=:t AND (:pago IS NULL AND r.pagoId IS NULL AND r.fechaEpochDay BETWEEN :d AND :h OR r.pagoId = :pago)
+        ORDER BY r.fechaEpochDay DESC, r.id DESC""")
+    fun registrosKg(t: Long, d: Long, h: Long, pago: Long?): Flow<List<RegistroKg>>
+
+    @Query("""SELECT id, fechaEpochDay, labor AS concepto, valor, 0 AS esMovimiento FROM jornal
+        WHERE trabajadorId=:t AND (:pago IS NULL AND pagoId IS NULL AND fechaEpochDay BETWEEN :d AND :h OR pagoId = :pago)
+        UNION ALL
+        SELECT id, fechaEpochDay, tipo AS concepto, valor, 1 AS esMovimiento FROM movimiento
+        WHERE trabajadorId=:t AND (:pago IS NULL AND pagoId IS NULL AND fechaEpochDay BETWEEN :d AND :h OR pagoId = :pago)
+        ORDER BY fechaEpochDay DESC""")
+    fun registrosValor(t: Long, d: Long, h: Long, pago: Long?): Flow<List<RegistroValor>>
+
+    @Query("UPDATE recoleccion SET kilos=:kg WHERE id=:id AND pagoId IS NULL") suspend fun corregirKilos(id: Long, kg: Double)
+    @Query("DELETE FROM recoleccion WHERE id=:id AND pagoId IS NULL") suspend fun borrarRecoleccion(id: Long)
+    @Query("DELETE FROM jornal WHERE id=:id AND pagoId IS NULL") suspend fun borrarJornal(id: Long)
+    @Query("DELETE FROM movimiento WHERE id=:id AND pagoId IS NULL") suspend fun borrarMovimiento(id: Long)
+
+    @Query("UPDATE recoleccion SET pagoId=NULL WHERE pagoId=:p") suspend fun soltarRecolecciones(p: Long)
+    @Query("UPDATE jornal SET pagoId=NULL WHERE pagoId=:p") suspend fun soltarJornales(p: Long)
+    @Query("UPDATE movimiento SET pagoId=NULL WHERE pagoId=:p") suspend fun soltarMovimientos(p: Long)
+    @Query("DELETE FROM pago WHERE id=:p") suspend fun borrarPago(p: Long)
+
+    /** Anula una liquidación: sus registros vuelven a quedar pendientes. */
+    @Transaction
+    suspend fun anularPago(p: Long) { soltarRecolecciones(p); soltarJornales(p); soltarMovimientos(p); borrarPago(p) }
+
+    // ----- Seguimiento por lote -----
+    @Query("""SELECT loteId, SUM(kilos) AS kilos, CAST(ROUND(SUM(kilos*precioKg)) AS INTEGER) AS valor,
+        COUNT(DISTINCT trabajadorId) AS trabajadores, COUNT(DISTINCT fechaEpochDay) AS dias
+        FROM recoleccion WHERE loteId IS NOT NULL AND fechaEpochDay BETWEEN :d AND :h GROUP BY loteId""")
+    fun resumenLotes(d: Long, h: Long): Flow<List<ResumenLote>>
+
+    @Query("""SELECT t.nombre AS nombre, SUM(r.kilos) AS kilos, CAST(ROUND(SUM(r.kilos*r.precioKg)) AS INTEGER) AS valor
+        FROM recoleccion r JOIN trabajador t ON t.id = r.trabajadorId
+        WHERE r.loteId=:lote AND r.fechaEpochDay BETWEEN :d AND :h GROUP BY r.trabajadorId ORDER BY kilos DESC""")
+    fun kilosLotePorTrabajador(lote: Long, d: Long, h: Long): Flow<List<KilosNombre>>
+
+    @Query("""SELECT fechaEpochDay, SUM(kilos) AS kilos FROM recoleccion
+        WHERE loteId=:lote AND fechaEpochDay BETWEEN :d AND :h GROUP BY fechaEpochDay ORDER BY fechaEpochDay DESC""")
+    fun kilosLotePorDia(lote: Long, d: Long, h: Long): Flow<List<KilosDia>>
+
     // ----- Riegos -----
     @Query("SELECT * FROM riego ORDER BY fechaEpochDay DESC LIMIT 100") fun riegos(): Flow<List<Riego>>
     @Insert suspend fun insertRiego(r: Riego): Long
@@ -252,9 +312,9 @@ interface FincaDao {
 @Database(
     entities = [Finca::class, Lote::class, Trabajador::class, Tarifa::class, Pago::class,
         Recoleccion::class, Jornal::class, Movimiento::class, Riego::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): FincaDao

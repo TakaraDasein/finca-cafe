@@ -24,8 +24,10 @@ class FincaViewModel(private val dao: FincaDao) : ViewModel() {
     val trabajadores = dao.trabajadores().state(emptyList())
     val riegos = dao.riegos().state(emptyList())
     val ultimoRiego = dao.ultimoRiego().state(null)
+    /** Día al que se cargan los kilos en Cosecha (permite corregir días anteriores). */
+    val fecha = MutableStateFlow(hoy)
     val kilosHoy: StateFlow<Map<Long, Double>> =
-        dao.kilosPorTrabajador(hoy).map { l -> l.associate { it.trabajadorId to it.kilos } }.state(emptyMap())
+        fecha.flatMapLatest { dao.kilosPorTrabajador(it) }.map { l -> l.associate { it.trabajadorId to it.kilos } }.state(emptyMap())
     val tarifa = dao.tarifaVigente(hoy).state(null)
     val pagos = dao.pagos().state(emptyList())
 
@@ -55,17 +57,45 @@ class FincaViewModel(private val dao: FincaDao) : ViewModel() {
 
     fun fijarPrecioKg(precio: Long) = viewModelScope.launch {
         dao.insertTarifa(Tarifa(desdeEpochDay = hoy, precioKg = precio))
+        dao.completarSinPrecio(precio)
     }
 
     fun sumarKilos(trabajadorId: Long, kilos: Double) = viewModelScope.launch {
-        val precio = dao.precioVigente(hoy) ?: 0
+        val dia = fecha.value
+        val precio = dao.trabajador(trabajadorId)?.precioKg ?: dao.precioVigente(dia) ?: 0
         dao.insertRecoleccion(Recoleccion(
             trabajadorId = trabajadorId, loteId = loteActivo.value,
-            fechaEpochDay = hoy, kilos = kilos, precioKg = precio,
+            fechaEpochDay = dia, kilos = kilos, precioKg = precio,
         ))
     }
 
-    fun deshacer(trabajadorId: Long) = viewModelScope.launch { dao.deshacerUltima(trabajadorId, hoy) }
+    fun deshacer(trabajadorId: Long) = viewModelScope.launch { dao.deshacerUltima(trabajadorId, fecha.value) }
+
+    fun precioTrabajador(t: Trabajador, precio: Long?) = viewModelScope.launch {
+        dao.updateTrabajador(t.copy(precioKg = precio))
+    }
+
+    // ----- Detalle / corrección -----
+    fun registrosKg(t: Long, pago: Long? = null) =
+        periodo.flatMapLatest { (d, h) -> dao.registrosKg(t, d, h, pago) }
+    fun registrosValor(t: Long, pago: Long? = null) =
+        periodo.flatMapLatest { (d, h) -> dao.registrosValor(t, d, h, pago) }
+    fun corregirKilos(id: Long, kg: Double) = viewModelScope.launch { dao.corregirKilos(id, kg) }
+    fun borrarKg(id: Long) = viewModelScope.launch { dao.borrarRecoleccion(id) }
+    fun borrarValor(r: RegistroValor) = viewModelScope.launch {
+        if (r.esMovimiento) dao.borrarMovimiento(r.id) else dao.borrarJornal(r.id)
+    }
+    fun anularPago(id: Long) = viewModelScope.launch { dao.anularPago(id) }
+
+    // ----- Lotes -----
+    fun resumenLotes(d: Long, h: Long) = dao.resumenLotes(d, h)
+    fun kilosLotePorTrabajador(l: Long, d: Long, h: Long) = dao.kilosLotePorTrabajador(l, d, h)
+    fun kilosLotePorDia(l: Long, d: Long, h: Long) = dao.kilosLotePorDia(l, d, h)
+
+    /** Para exportar: registros que cubrió un pago. */
+    suspend fun detallePago(p: PagoConNombre): Pair<List<RegistroKg>, List<RegistroValor>> =
+        dao.registrosKg(p.pago.trabajadorId, 0, 0, p.pago.id).first() to
+            dao.registrosValor(p.pago.trabajadorId, 0, 0, p.pago.id).first()
 
     fun registrarJornal(trabajadorId: Long, labor: String, valor: Long) = viewModelScope.launch {
         dao.insertJornal(Jornal(trabajadorId = trabajadorId, loteId = loteActivo.value,

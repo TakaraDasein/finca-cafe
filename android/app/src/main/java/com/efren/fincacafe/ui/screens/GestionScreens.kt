@@ -27,11 +27,24 @@ fun RecoleccionScreen(vm: FincaViewModel) {
     val lotes by vm.lotes.collectAsState()
     val loteActivo by vm.loteActivo.collectAsState()
     val tarifa by vm.tarifa.collectAsState()
+    val fecha by vm.fecha.collectAsState()
     var dialogo by remember { mutableStateOf(false) }
     var calcPara by remember { mutableStateOf<com.efren.fincacafe.data.Trabajador?>(null) }
 
-    Pantalla("Recolección de hoy", "+ Trabajador", { dialogo = true }) {
+    Pantalla("Cosecha", "+ Trabajador", { dialogo = true }) {
         item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton({ vm.fecha.value = fecha - 1 }) { Text("‹", style = MaterialTheme.typography.headlineSmall) }
+                Text(
+                    if (fecha == vm.hoy) "Hoy, ${dia(fecha)}" else LocalDate.ofEpochDay(fecha).let {
+                        it.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("es")) + " " + dia(fecha)
+                    },
+                    Modifier.weight(1f), fontWeight = FontWeight.Bold,
+                    color = if (fecha == vm.hoy) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
+                )
+                IconButton({ vm.fecha.value = fecha + 1 }, enabled = fecha < vm.hoy) { Text("›", style = MaterialTheme.typography.headlineSmall) }
+                if (fecha != vm.hoy) TextButton({ vm.fecha.value = vm.hoy }) { Text("Hoy") }
+            }
             Text(tarifa?.let { "Precio: ${pesos(it.precioKg)}/kg" } ?: "Sin precio por kg (fíjalo en Pagos)",
                 style = MaterialTheme.typography.bodySmall)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -45,7 +58,7 @@ fun RecoleccionScreen(vm: FincaViewModel) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(t.nombre, fontWeight = FontWeight.Bold)
-                        Text("${"%.1f".format(kg)} kg" + (tarifa?.let { " · ${pesos(kg * it.precioKg)}" } ?: ""))
+                        Text("${"%.1f".format(kg)} kg" + ((t.precioKg ?: tarifa?.precioKg)?.let { " · ${pesos(kg * it)}" } ?: ""))
                     }
                     TextButton(onClick = { vm.deshacer(t.id) }, enabled = kg > 0) { Text("↶") }
                     OutlinedButton(onClick = { vm.sumarKilos(t.id, 1.0) }) { Text("+1") }
@@ -59,7 +72,12 @@ fun RecoleccionScreen(vm: FincaViewModel) {
         AlertDialog(
             onDismissRequest = { calcPara = null },
             title = { Text("Kilos de ${t.nombre}") },
-            text = { Calculadora(unidad = "kg", textoUsar = "Registrar") { vm.sumarKilos(t.id, it); calcPara = null } },
+            text = {
+                Column {
+                    if (fecha != vm.hoy) Text("Se registrará en ${dia(fecha)}", color = MaterialTheme.colorScheme.error)
+                    Calculadora(unidad = "kg", textoUsar = "Registrar") { vm.sumarKilos(t.id, it); calcPara = null }
+                }
+            },
             confirmButton = {}, dismissButton = { TextButton({ calcPara = null }) { Text("Cancelar") } },
         )
     }
@@ -111,6 +129,9 @@ fun FincasScreen(vm: FincaViewModel) {
     val lotes by vm.lotes.collectAsState()
     var nuevaFinca by remember { mutableStateOf(false) }
     var loteDe by remember { mutableStateOf<Long?>(null) }
+    var verLote by remember { mutableStateOf<com.efren.fincacafe.data.Lote?>(null) }
+    val desdeCosecha = remember { rangosLote(vm.hoy)[2].second }
+    val resumen by remember { vm.resumenLotes(desdeCosecha, vm.hoy) }.collectAsState(emptyList())
 
     Pantalla("Fincas y lotes", "+ Finca", { nuevaFinca = true }) {
         items(fincas, key = { it.id }) { f ->
@@ -119,13 +140,20 @@ fun FincasScreen(vm: FincaViewModel) {
                     Text(f.nombre, style = MaterialTheme.typography.titleMedium)
                     Text(listOfNotNull(f.municipio.ifBlank { null }, f.altitudMsnm?.let { "$it msnm" }).joinToString(" · "))
                     lotes.filter { it.fincaId == f.id }.forEach { l ->
-                        Text("🌱 ${l.nombre} · ${l.variedad} · ${l.hectareas} ha", Modifier.padding(top = 6.dp))
+                        val kg = resumen.firstOrNull { it.loteId == l.id }?.kilos ?: 0.0
+                        ListItem(
+                            modifier = Modifier.clickable { verLote = l },
+                            headlineContent = { Text("🌱 ${l.nombre}") },
+                            supportingContent = { Text("${l.variedad} · ${l.hectareas} ha") },
+                            trailingContent = { Text("${"%.1f".format(kg)} kg ›", fontWeight = FontWeight.Bold) },
+                        )
                     }
                     TextButton(onClick = { loteDe = f.id }) { Text("+ Lote") }
                 }
             }
         }
     }
+    verLote?.let { LoteDetalle(vm, it) { verLote = null } }
     if (nuevaFinca) Formulario("Nueva finca", listOf("Nombre", "Municipio", "Altitud (msnm)"), { nuevaFinca = false }) { v ->
         if (v[0].isNotBlank()) vm.agregarFinca(v[0].trim(), v[1].trim(), v[2].toIntOrNull())
     }
