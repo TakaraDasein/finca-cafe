@@ -28,7 +28,7 @@ private data class Tab(val ruta: String, val titulo: String, val icono: ImageVec
 
 private val TABS = listOf(
     Tab("inicio", "Inicio", Icons.Filled.Home),
-    Tab("recoleccion", "Recolección", Icons.Filled.Person),
+    Tab("recoleccion", "Cosecha", Icons.Filled.Person),
     Tab("pagos", "Pagos", Icons.Filled.ShoppingCart),
     Tab("riegos", "Riegos", Icons.Filled.Refresh),
     Tab("fincas", "Fincas", Icons.Filled.Place),
