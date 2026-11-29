@@ -384,6 +384,14 @@ interface FincaDao {
         WHERE loteId=:lote AND fechaEpochDay BETWEEN :d AND :h GROUP BY fechaEpochDay ORDER BY fechaEpochDay DESC""")
     fun kilosLotePorDia(lote: Long, d: Long, h: Long): Flow<List<KilosDia>>
 
+    @Query("""SELECT fechaEpochDay, SUM(kilos) AS kilos FROM recoleccion
+        WHERE trabajadorId=:t AND fechaEpochDay BETWEEN :d AND :h GROUP BY fechaEpochDay""")
+    fun kilosTrabajadorPorDia(t: Long, d: Long, h: Long): Flow<List<KilosDia>>
+
+    @Query("""SELECT trabajadorId, COALESCE(SUM(kilos),0) AS kilos, CAST(COALESCE(ROUND(SUM(kilos*precioKg)),0) AS INTEGER) AS valor
+        FROM recoleccion WHERE trabajadorId=:t AND fechaEpochDay BETWEEN :d AND :h""")
+    fun acumuladoTrabajador(t: Long, d: Long, h: Long): Flow<KgValor?>
+
     // ----- Beneficio -----
     @Insert suspend fun insertTanda(t: Tanda): Long
     @Update suspend fun updateTanda(t: Tanda)

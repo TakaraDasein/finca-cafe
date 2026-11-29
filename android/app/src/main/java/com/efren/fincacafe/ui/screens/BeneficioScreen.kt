@@ -1,5 +1,6 @@
 package com.efren.fincacafe.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -186,6 +187,7 @@ internal fun NuevaTanda(vm: FincaViewModel, loteFijo: Lote?, onCerrar: () -> Uni
     var dias by remember { mutableIntStateOf(1) } // 1 = solo hoy
     var metodo by remember { mutableStateOf(Metodo.LAVADO) }
     var vincular by remember { mutableStateOf(true) }
+    var nombre by remember { mutableStateOf("") }
     val desde = vm.hoy - (dias - 1)
     val disponible by remember(lote?.id, desde) {
         lote?.let { vm.kgSinTanda(it.id, desde, vm.hoy) } ?: kotlinx.coroutines.flow.flowOf(0.0)
@@ -199,6 +201,11 @@ internal fun NuevaTanda(vm: FincaViewModel, loteFijo: Lote?, onCerrar: () -> Uni
                         Text("Nueva tanda", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                         TextButton(onCerrar) { Text("Cancelar") }
                     }
+                }
+                item {
+                    OutlinedTextField(nombre, { nombre = it }, Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Nombre de la tanda (opcional)") },
+                        placeholder = { Text("Ej: Pasilla del alto, Microlote Geisha…") })
                 }
                 item {
                     Text("Lote", style = MaterialTheme.typography.labelLarge)
@@ -227,7 +234,7 @@ internal fun NuevaTanda(vm: FincaViewModel, loteFijo: Lote?, onCerrar: () -> Uni
                             inicial = if (disponible > 0) kg(disponible).replace(',', '.') else "",
                             unidad = "kg", textoUsar = "Crear tanda",
                         ) { kgIn ->
-                            lote?.let { vm.crearTanda(it, kgIn, metodo, desde, vm.hoy, vincular); onCerrar() }
+                            lote?.let { vm.crearTanda(it, kgIn, metodo, desde, vm.hoy, vincular, nombre); onCerrar() }
                         }
                     }
                 }
@@ -255,6 +262,7 @@ fun TandaDetalle(vm: FincaViewModel, id: Long, onCerrar: () -> Unit) {
     var avanzar by remember { mutableStateOf(false) }
     var medir by remember { mutableStateOf(false) }
     var borrar by remember { mutableStateOf(false) }
+    var renombrar by remember { mutableStateOf(false) }
     val t = tanda ?: return
     val metodo = Metodo.valueOf(t.metodo)
     val abierta = etapas.firstOrNull { it.finMillis == null }
@@ -268,7 +276,11 @@ fun TandaDetalle(vm: FincaViewModel, id: Long, onCerrar: () -> Unit) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(t.codigo, style = MaterialTheme.typography.headlineSmall)
+                            Row(verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.clickable { renombrar = true }) {
+                                Text(t.codigo, style = MaterialTheme.typography.headlineSmall)
+                                Text("  ✎", color = MaterialTheme.colorScheme.primary)
+                            }
                             Text("${lotes.firstOrNull { it.id == t.loteId }?.nombre ?: ""} · ${metodo.nombre} · inició ${fechaHora(t.inicioMillis)}")
                         }
                         TextButton(onCerrar) { Text("Cerrar") }
@@ -325,6 +337,16 @@ fun TandaDetalle(vm: FincaViewModel, id: Long, onCerrar: () -> Unit) {
         listOf("Humedad del grano %", "Temperatura °C"), { medir = false }, numerico = true) { v ->
         val h = v[0].replace(',', '.').toDoubleOrNull(); val c = v[1].replace(',', '.').toDoubleOrNull()
         if (h != null || c != null) vm.medir(abierta.id, h, c)
+    }
+    if (renombrar) {
+        var n by remember { mutableStateOf(t.codigo) }
+        AlertDialog(
+            onDismissRequest = { renombrar = false },
+            title = { Text("Nombre de la tanda") },
+            text = { OutlinedTextField(n, { n = it }, singleLine = true) },
+            confirmButton = { TextButton({ vm.renombrarTanda(t, n); renombrar = false }) { Text("Guardar") } },
+            dismissButton = { TextButton({ renombrar = false }) { Text("Cancelar") } },
+        )
     }
     if (borrar) AlertDialog(
         onDismissRequest = { borrar = false },

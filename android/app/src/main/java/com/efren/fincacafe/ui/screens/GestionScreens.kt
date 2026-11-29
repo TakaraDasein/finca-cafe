@@ -31,6 +31,7 @@ fun RecoleccionScreen(vm: FincaViewModel) {
     val valores by vm.valorDia.collectAsState()
     var dialogo by remember { mutableStateOf(false) }
     var calcPara by remember { mutableStateOf<com.efren.fincacafe.data.Trabajador?>(null) }
+    var perfil by remember { mutableStateOf<com.efren.fincacafe.data.Trabajador?>(null) }
 
     Pantalla("Cosecha", "+ Trabajador", { dialogo = true }) {
         item {
@@ -55,7 +56,7 @@ fun RecoleccionScreen(vm: FincaViewModel) {
         }
         items(trabajadores, key = { it.id }) { t ->
             val kg = kilos[t.id] ?: 0.0
-            Card(Modifier.fillMaxWidth().clickable { calcPara = t }) {
+            Card(Modifier.fillMaxWidth().clickable { perfil = t }) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     com.efren.fincacafe.ui.components.AvatarTrabajador(t.nombre, 48.dp)
                     Spacer(Modifier.width(12.dp))
@@ -71,6 +72,7 @@ fun RecoleccionScreen(vm: FincaViewModel) {
             }
         }
     }
+    perfil?.let { t -> PerfilTrabajador(vm, t) { perfil = null } }
     calcPara?.let { t ->
         AlertDialog(
             onDismissRequest = { calcPara = null },

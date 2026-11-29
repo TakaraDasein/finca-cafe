@@ -96,6 +96,8 @@ class FincaViewModel(private val dao: FincaDao) : ViewModel() {
     fun resumenLotes(d: Long, h: Long) = dao.resumenLotes(d, h)
     fun kilosLotePorTrabajador(l: Long, d: Long, h: Long) = dao.kilosLotePorTrabajador(l, d, h)
     fun kilosLotePorDia(l: Long, d: Long, h: Long) = dao.kilosLotePorDia(l, d, h)
+    fun kilosTrabajadorPorDia(t: Long, d: Long, h: Long) = dao.kilosTrabajadorPorDia(t, d, h)
+    fun acumuladoTrabajador(t: Long, d: Long, h: Long) = dao.acumuladoTrabajador(t, d, h)
 
     /** Para exportar: registros que cubrió un pago. */
     suspend fun detallePago(p: PagoConNombre): Pair<List<RegistroKg>, List<RegistroValor>> =
@@ -120,15 +122,18 @@ class FincaViewModel(private val dao: FincaDao) : ViewModel() {
     // ----- Beneficio -----
     fun tandas(lote: Long? = null) = dao.tandas(lote)
     fun tanda(id: Long) = dao.tanda(id)
+    fun renombrarTanda(t: com.efren.fincacafe.data.Tanda, nombre: String) = viewModelScope.launch {
+        if (nombre.isNotBlank()) dao.updateTanda(t.copy(codigo = nombre.trim()))
+    }
     fun etapas(id: Long) = dao.etapas(id)
     fun mediciones(id: Long) = dao.mediciones(id)
     fun kgSinTanda(lote: Long, d: Long, h: Long) = dao.kgSinTanda(lote, d, h)
 
-    fun crearTanda(lote: Lote, kgCereza: Double, metodo: Metodo, desde: Long, hasta: Long, vincular: Boolean) =
+    fun crearTanda(lote: Lote, kgCereza: Double, metodo: Metodo, desde: Long, hasta: Long, vincular: Boolean, nombre: String = "") =
         viewModelScope.launch {
             val n = dao.contarTandas(lote.id) + 1
             val iniciales = lote.nombre.split(" ").filter { it.isNotBlank() }.joinToString("") { it.take(1).uppercase() }
-            val codigo = "$iniciales-${LocalDate.ofEpochDay(hasta)}-$n"
+            val codigo = nombre.trim().ifBlank { "$iniciales-${LocalDate.ofEpochDay(hasta)}-$n" }
             dao.crearTanda(Tanda(loteId = lote.id, codigo = codigo, inicioMillis = System.currentTimeMillis(),
                 kgCereza = kgCereza, metodo = metodo.name), desde, hasta, vincular)
         }
