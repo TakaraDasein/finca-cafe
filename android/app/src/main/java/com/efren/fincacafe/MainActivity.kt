@@ -1,6 +1,7 @@
 package com.efren.fincacafe
 
 import android.os.Bundle
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,7 +26,16 @@ import com.efren.fincacafe.ui.components.*
 import com.efren.fincacafe.ui.screens.*
 import com.efren.fincacafe.ui.theme.FincaTheme
 
+@OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
 class MainActivity : ComponentActivity() {
+    // Al salir de la app (o pasarla a segundo plano) se hace la copia automática del día.
+    override fun onStop() {
+        super.onStop()
+        (application as FincaApp).let { app ->
+            kotlinx.coroutines.GlobalScope.launch { com.efren.fincacafe.data.Respaldo.automatico(app) }
+        }
+    }
+
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

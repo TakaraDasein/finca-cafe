@@ -199,7 +199,12 @@ fun LunaScreen() {
 private fun TarjetaRespaldo() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
-    var ultimo by remember { mutableLongStateOf(com.efren.fincacafe.data.Respaldo.ultimo(ctx)) }
+    var ultimo by remember { mutableLongStateOf(maxOf(com.efren.fincacafe.data.Respaldo.ultimo(ctx),
+        com.efren.fincacafe.data.Respaldo.ultimoAuto(ctx))) }
+    val auto = android.os.Build.VERSION.SDK_INT >= 29
+    LaunchedEffect(Unit) {
+        if (com.efren.fincacafe.data.Respaldo.automatico(ctx)) ultimo = com.efren.fincacafe.data.Respaldo.ultimoAuto(ctx)
+    }
     var mensaje by remember { mutableStateOf<String?>(null) }
     var confirmar by remember { mutableStateOf<android.net.Uri?>(null) }
     val guardar = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -207,7 +212,7 @@ private fun TarjetaRespaldo() {
         if (uri != null) scope.launch {
             val r = com.efren.fincacafe.data.Respaldo.exportar(ctx, uri)
             mensaje = if (r.isSuccess) "Respaldo guardado" else "No se pudo guardar: ${r.exceptionOrNull()?.message}"
-            ultimo = com.efren.fincacafe.data.Respaldo.ultimo(ctx)
+            ultimo = maxOf(ultimo, com.efren.fincacafe.data.Respaldo.ultimo(ctx))
         }
     }
     val abrir = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -224,10 +229,12 @@ private fun TarjetaRespaldo() {
                     1L -> "Último respaldo: ayer"; else -> "Último respaldo: hace $dias días" },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (alerta) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            if (auto) Text("Se guarda solo cada día en Descargas › FincaCafe (últimas 14 copias).",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             mensaje?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({ guardar.launch(com.efren.fincacafe.data.Respaldo.nombreSugerido()) }, Modifier.weight(1f)) { Text("Guardar copia") }
+                Button({ guardar.launch(com.efren.fincacafe.data.Respaldo.nombreSugerido()) }, Modifier.weight(1f)) { Text("Copiar a…") }
                 OutlinedButton({ abrir.launch(arrayOf("*/*")) }, Modifier.weight(1f)) { Text("Restaurar") }
             }
         }

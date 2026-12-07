@@ -20,12 +20,14 @@ Requiere Android 8.0 o superior.
 ## Tus datos
 
 - Se guardan solo en el teléfono (base de datos local). No se envían a ningún servidor.
-- **Respaldo:** en La Mesa, tarjeta *Respaldo de datos* → **Guardar copia** crea un archivo `.db`
-  (guárdalo en Descargas, Drive o envíatelo por WhatsApp). La tarjeta se pone roja si pasan más de 7 días sin copia.
-- **Restaurar / cambiar de teléfono:** instala la app → **Restaurar** → elige el archivo. Reemplaza los datos actuales
+- **Copia automática (Android 10+):** una vez al día la app guarda una copia en **Descargas › FincaCafe**
+  (`finca-cafe-auto-AAAA-MM-DD.db`, conserva las últimas 14). Esa carpeta **no se borra al desinstalar** la app.
+  Si la app está vacía (recién instalada) no hace copia, para no reemplazar las buenas.
+- **Copia manual:** tarjeta *Respaldo de datos* → **Copiar a…** para guardarla donde quieras (Drive, WhatsApp, USB).
+- **Restaurar / cambiar de equipo:** instala la app → **Restaurar** → abre *Descargas › FincaCafe* (o donde la tengas) → elige el archivo. Reemplaza los datos actuales
   (antes guarda una copia interna `antes-de-restaurar.db`).
 - Android también incluye la base de datos en la copia de seguridad de Google si la tienes activada.
-- Actualizar la app **no** borra los datos. Desinstalarla **sí**: guarda una copia antes.
+- Actualizar la app **no** borra los datos. Desinstalarla borra los datos de la app, pero las copias de *Descargas › FincaCafe* quedan.
 
 ## Publicar una versión nueva (desarrollo)
 
