@@ -80,7 +80,7 @@ fun RecoleccionScreen(vm: FincaViewModel) {
             text = {
                 Column {
                     if (fecha != vm.hoy) Text("Se registrará en ${dia(fecha)}", color = MaterialTheme.colorScheme.error)
-                    Calculadora(unidad = "kg", textoUsar = "Registrar") { vm.sumarKilos(t.id, it); calcPara = null }
+                    Calculadora(unidad = "kg", textoUsar = "Registrar", maximo = 500.0) { vm.sumarKilos(t.id, it); calcPara = null }
                 }
             },
             confirmButton = {}, dismissButton = { TextButton({ calcPara = null }) { Text("Cancelar") } },

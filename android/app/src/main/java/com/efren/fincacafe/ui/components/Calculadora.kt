@@ -46,6 +46,7 @@ fun Calculadora(
     inicial: String = "",
     unidad: String = "",
     textoUsar: String? = null,
+    maximo: Double = Double.MAX_VALUE,
     onUsar: (Double) -> Unit = {},
 ) {
     var expr by remember { mutableStateOf(inicial) }
@@ -57,6 +58,9 @@ fun Calculadora(
             (res?.let { if (unidad == "$") pesos(it) else "%.2f".format(it).trimEnd('0').trimEnd('.') + " $unidad" } ?: "—"),
             Modifier.fillMaxWidth(), textAlign = TextAlign.End, fontSize = 28.sp, fontWeight = FontWeight.Bold,
         )
+        val excede = res != null && res > maximo
+        if (excede) Text("Parece un error: máximo ${"%.0f".format(maximo)} $unidad", Modifier.fillMaxWidth(),
+            textAlign = TextAlign.End, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         val filas = listOf(
             listOf("7", "8", "9", "÷"),
             listOf("4", "5", "6", "×"),
@@ -84,7 +88,7 @@ fun Calculadora(
             TextButton({ res?.let { expr = "%.2f".format(it).replace(',', '.').trimEnd('0').trimEnd('.') } },
                 Modifier.weight(1f)) { Text("=") }
             if (textoUsar != null)
-                Button({ res?.let(onUsar) }, Modifier.weight(1.4f), enabled = res != null && res > 0) { Text(textoUsar) }
+                Button({ res?.let(onUsar) }, Modifier.weight(1.4f), enabled = res != null && res > 0 && !excede) { Text(textoUsar) }
         }
     }
 }

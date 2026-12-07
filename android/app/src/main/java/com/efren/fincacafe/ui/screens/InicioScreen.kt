@@ -18,6 +18,7 @@ import com.efren.fincacafe.ui.FincaViewModel
 import com.efren.fincacafe.ui.components.*
 import com.efren.fincacafe.ui.theme.Noche
 import java.time.LocalDate
+import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -80,6 +81,7 @@ fun MesaScreen(vm: FincaViewModel, abrir: (Seccion) -> Unit) {
             if (diasRiego == null) "Sin registros" else "Último hace $diasRiego días",
             { abrir(Seccion.RIEGOS) }, alerta = diasRiego != null && diasRiego > 5,
         ) { IluRiego(64.dp) }
+        TarjetaRespaldo()
         Spacer(Modifier.height(80.dp)) // espacio para el botón flotante
     }
 }
@@ -167,5 +169,60 @@ fun LunaScreen() {
         Text(luna.fase.descripcion)
         Text("Labores recomendadas", fontWeight = FontWeight.Bold)
         luna.fase.labores.forEach { Text("• $it") }
+    }
+}
+
+/** Respaldo local: guarda o restaura un archivo con todos los datos. */
+@Composable
+private fun TarjetaRespaldo() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var ultimo by remember { mutableLongStateOf(com.efren.fincacafe.data.Respaldo.ultimo(ctx)) }
+    var mensaje by remember { mutableStateOf<String?>(null) }
+    var confirmar by remember { mutableStateOf<android.net.Uri?>(null) }
+    val guardar = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) scope.launch {
+            val r = com.efren.fincacafe.data.Respaldo.exportar(ctx, uri)
+            mensaje = if (r.isSuccess) "Respaldo guardado" else "No se pudo guardar: ${r.exceptionOrNull()?.message}"
+            ultimo = com.efren.fincacafe.data.Respaldo.ultimo(ctx)
+        }
+    }
+    val abrir = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> confirmar = uri }
+    val dias = if (ultimo == 0L) null else ((System.currentTimeMillis() - ultimo) / 86_400_000L)
+    val alerta = dias == null || dias > 7
+
+    Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, if (alerta) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Respaldo de datos", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(when (dias) { null -> "Nunca has guardado un respaldo"; 0L -> "Último respaldo: hoy"
+                    1L -> "Último respaldo: ayer"; else -> "Último respaldo: hace $dias días" },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (alerta) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            mensaje?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ guardar.launch(com.efren.fincacafe.data.Respaldo.nombreSugerido()) }, Modifier.weight(1f)) { Text("Guardar copia") }
+                OutlinedButton({ abrir.launch(arrayOf("*/*")) }, Modifier.weight(1f)) { Text("Restaurar") }
+            }
+        }
+    }
+    confirmar?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { confirmar = null },
+            title = { Text("¿Restaurar este respaldo?") },
+            text = { Text("Los datos actuales se reemplazan por los del archivo. La app se reiniciará.") },
+            confirmButton = { TextButton({
+                confirmar = null
+                scope.launch {
+                    val r = com.efren.fincacafe.data.Respaldo.restaurar(ctx, uri)
+                    if (r.isFailure) mensaje = r.exceptionOrNull()?.message ?: "No se pudo restaurar"
+                }
+            }) { Text("Restaurar") } },
+            dismissButton = { TextButton({ confirmar = null }) { Text("Cancelar") } },
+        )
     }
 }

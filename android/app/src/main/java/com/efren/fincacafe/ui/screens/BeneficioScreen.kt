@@ -1,6 +1,7 @@
 package com.efren.fincacafe.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -166,7 +167,7 @@ internal fun DialogoAvanzar(actual: Etapa, siguiente: Etapa?, onCerrar: () -> Un
         text = {
             Column {
                 Text("¿Con cuántos kilos sale de ${actual.nombre.lowercase()}? (opcional)", style = MaterialTheme.typography.bodySmall)
-                Calculadora(unidad = "kg", textoUsar = if (siguiente != null) "Guardar y seguir" else "Guardar y cerrar") { k ->
+                Calculadora(unidad = "kg", maximo = 50_000.0, textoUsar = if (siguiente != null) "Guardar y seguir" else "Guardar y cerrar") { k ->
                     onAvanzar(k, siguiente); onCerrar()
                 }
                 Row {
@@ -232,7 +233,7 @@ internal fun NuevaTanda(vm: FincaViewModel, loteFijo: Lote?, onCerrar: () -> Uni
                     key(disponible) {
                         Calculadora(
                             inicial = if (disponible > 0) kg(disponible).replace(',', '.') else "",
-                            unidad = "kg", textoUsar = "Crear tanda",
+                            unidad = "kg", textoUsar = "Crear tanda", maximo = 50_000.0,
                         ) { kgIn ->
                             lote?.let { vm.crearTanda(it, kgIn, metodo, desde, vm.hoy, vincular, nombre); onCerrar() }
                         }
@@ -339,12 +340,16 @@ fun TandaDetalle(vm: FincaViewModel, id: Long, onCerrar: () -> Unit) {
         if (h != null || c != null) vm.medir(abierta.id, h, c)
     }
     if (renombrar) {
-        var n by remember { mutableStateOf(t.codigo) }
+        var n by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(t.codigo,
+            androidx.compose.ui.text.TextRange(0, t.codigo.length))) }
+        val foco = remember { androidx.compose.ui.focus.FocusRequester() }
+        LaunchedEffect(Unit) { foco.requestFocus() }
         AlertDialog(
             onDismissRequest = { renombrar = false },
             title = { Text("Nombre de la tanda") },
-            text = { OutlinedTextField(n, { n = it }, singleLine = true) },
-            confirmButton = { TextButton({ vm.renombrarTanda(t, n); renombrar = false }) { Text("Guardar") } },
+            text = { OutlinedTextField(n, { n = it }, singleLine = true,
+                modifier = Modifier.focusRequester(foco)) },
+            confirmButton = { TextButton({ vm.renombrarTanda(t, n.text); renombrar = false }) { Text("Guardar") } },
             dismissButton = { TextButton({ renombrar = false }) { Text("Cancelar") } },
         )
     }
