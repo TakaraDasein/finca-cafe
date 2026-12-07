@@ -3,6 +3,7 @@ package com.efren.fincacafe.ui.screens
 import androidx.compose.foundation.lazy.grid.items
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -188,9 +189,14 @@ internal fun Pantalla(
             if (volver != null) IconButton(volver) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
             LocalInicio.current?.let { if (volver != null) IconButton(it) { Text("⌂", style = MaterialTheme.typography.headlineSmall) } }
             if (ilu != null) { ilu(); Spacer(Modifier.width(10.dp)) }
-            Text(titulo, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            FilledTonalButton(onClick = onAccion) { Text(accion) }
+            Text(titulo, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+            Button(onClick = onAccion) { Text(accion) }
         }
+        // Franja del color del apartado
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(3.dp)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = .5f), androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
+        Spacer(Modifier.height(10.dp))
         // En teléfono queda una columna; en tablet las tarjetas se reparten en 2 o 3 columnas.
         androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
             androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize = 420.dp),

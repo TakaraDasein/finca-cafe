@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.efren.fincacafe.ui.components.*
+import com.efren.fincacafe.ui.theme.color
 
 /** Menú inicial: portada de la finca con su ilustración y accesos a cada parte. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -45,10 +46,10 @@ fun PortadaScreen(finca: com.efren.fincacafe.data.Finca?, entrar: () -> Unit, ab
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items.forEach { (n, s, ilu) ->
                 Surface(onClick = { abrir(s) }, shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                    color = com.efren.fincacafe.ui.theme.tinte(s.color, .14f),
+                    border = BorderStroke(1.dp, s.color.copy(alpha = .6f))) {
                     Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        ilu(); Spacer(Modifier.width(8.dp)); Text(n, fontWeight = FontWeight.SemiBold)
+                        ilu(); Spacer(Modifier.width(8.dp)); Text(n, fontWeight = FontWeight.SemiBold, color = s.color)
                     }
                 }
             }

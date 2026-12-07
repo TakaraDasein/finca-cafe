@@ -25,6 +25,7 @@ import com.efren.fincacafe.ui.FincaViewModel
 import com.efren.fincacafe.ui.components.*
 import com.efren.fincacafe.ui.screens.*
 import com.efren.fincacafe.ui.theme.FincaTheme
+import com.efren.fincacafe.ui.theme.color
 
 @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
 class MainActivity : ComponentActivity() {
@@ -102,7 +103,11 @@ class MainActivity : ComponentActivity() {
                             }
                             fun seccion(s: Seccion, ilu: @Composable () -> Unit, pantalla: @Composable () -> Unit) =
                                 composable(s.name) {
-                                    CompositionLocalProvider(LocalVolver provides volver, LocalIlustracion provides ilu) { pantalla() }
+                                    CompositionLocalProvider(LocalVolver provides volver, LocalIlustracion provides ilu) {
+                                        MaterialTheme(colorScheme = com.efren.fincacafe.ui.theme.esquemaDe(s)) {
+                                            Surface(color = MaterialTheme.colorScheme.background) { pantalla() }
+                                        }
+                                    }
                                 }
                             seccion(Seccion.COSECHA, { IluCosecha(44.dp) }) { RecoleccionScreen(vm) }
                             seccion(Seccion.PAGOS, { IluPagos(44.dp) }) { PagosScreen(vm) }
@@ -120,12 +125,12 @@ class MainActivity : ComponentActivity() {
                     Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("¿Qué vas a registrar?", fontWeight = FontWeight.Bold, fontSize = 20.sp,
                             modifier = Modifier.padding(bottom = 8.dp))
-                        Accion("Pesar café", "Kilos de un recolector", { IluCosecha(48.dp) }) { acciones = false; abrir(Seccion.COSECHA) }
-                        Accion("Anticipo, bono o jornal", "Movimientos de pago", { IluPagos(48.dp) }) { acciones = false; abrir(Seccion.PAGOS) }
-                        Accion("Nueva tanda", "Llevar café al beneficio", { IluBeneficio(48.dp) }) {
+                        Accion(Seccion.COSECHA.color, "Pesar café", "Kilos de un recolector", { IluCosecha(48.dp) }) { acciones = false; abrir(Seccion.COSECHA) }
+                        Accion(Seccion.PAGOS.color, "Anticipo, bono o jornal", "Movimientos de pago", { IluPagos(48.dp) }) { acciones = false; abrir(Seccion.PAGOS) }
+                        Accion(Seccion.BENEFICIO.color, "Nueva tanda", "Llevar café al beneficio", { IluBeneficio(48.dp) }) {
                             acciones = false; vm.abrirNuevaTanda.value = true; abrir(Seccion.BENEFICIO)
                         }
-                        Accion("Registrar riego", "Litros y minutos por lote", { IluRiego(48.dp) }) { acciones = false; abrir(Seccion.RIEGOS) }
+                        Accion(Seccion.RIEGOS.color, "Registrar riego", "Litros y minutos por lote", { IluRiego(48.dp) }) { acciones = false; abrir(Seccion.RIEGOS) }
                     }
                 }
             }
@@ -134,12 +139,13 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Accion(titulo: String, sub: String, ilu: @Composable () -> Unit, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
+private fun Accion(color: androidx.compose.ui.graphics.Color, titulo: String, sub: String, ilu: @Composable () -> Unit, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(18.dp), color = com.efren.fincacafe.ui.theme.tinte(color, .14f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = .5f)),
         modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             ilu(); Spacer(Modifier.width(14.dp))
-            Column { Text(titulo, fontWeight = FontWeight.Bold); Text(sub, style = MaterialTheme.typography.bodySmall) }
+            Column { Text(titulo, fontWeight = FontWeight.Bold, color = color); Text(sub, style = MaterialTheme.typography.bodySmall) }
         }
     }
 }
@@ -158,26 +164,27 @@ private fun Riel(ruta: String?, irInicio: () -> Unit, irMesa: () -> Unit, abrir:
                 Text("+", fontSize = 36.sp)
             }
             Spacer(Modifier.height(10.dp))
-            ItemRiel("Inicio", false, irInicio) { Text("⌂", fontSize = 30.sp, color = MaterialTheme.colorScheme.primary) }
-            ItemRiel("Mesa", ruta == "mesa", irMesa) { Text("▦", fontSize = 30.sp, color = MaterialTheme.colorScheme.primary) }
-            ItemRiel("Cosecha", ruta == Seccion.COSECHA.name, { abrir(Seccion.COSECHA) }) { IluCosecha(38.dp) }
-            ItemRiel("Pagos", ruta == Seccion.PAGOS.name, { abrir(Seccion.PAGOS) }) { IluPagos(38.dp) }
-            ItemRiel("Beneficio", ruta == Seccion.BENEFICIO.name, { abrir(Seccion.BENEFICIO) }) { IluBeneficio(38.dp) }
-            ItemRiel("Lotes", ruta == Seccion.LOTES.name, { abrir(Seccion.LOTES) }) { IluLotes(38.dp) }
-            ItemRiel("Riegos", ruta == Seccion.RIEGOS.name, { abrir(Seccion.RIEGOS) }) { IluRiego(38.dp) }
-            ItemRiel("Luna", ruta == Seccion.LUNA.name, { abrir(Seccion.LUNA) }) { Text("☾", fontSize = 30.sp) }
+            ItemRiel("Inicio", false, MaterialTheme.colorScheme.primary, irInicio) { Text("⌂", fontSize = 30.sp, color = MaterialTheme.colorScheme.primary) }
+            ItemRiel("Mesa", ruta == "mesa", MaterialTheme.colorScheme.primary, irMesa) { Text("▦", fontSize = 30.sp, color = MaterialTheme.colorScheme.primary) }
+            ItemRiel("Cosecha", ruta == Seccion.COSECHA.name, Seccion.COSECHA.color, { abrir(Seccion.COSECHA) }) { IluCosecha(38.dp) }
+            ItemRiel("Pagos", ruta == Seccion.PAGOS.name, Seccion.PAGOS.color, { abrir(Seccion.PAGOS) }) { IluPagos(38.dp) }
+            ItemRiel("Beneficio", ruta == Seccion.BENEFICIO.name, Seccion.BENEFICIO.color, { abrir(Seccion.BENEFICIO) }) { IluBeneficio(38.dp) }
+            ItemRiel("Lotes", ruta == Seccion.LOTES.name, Seccion.LOTES.color, { abrir(Seccion.LOTES) }) { IluLotes(38.dp) }
+            ItemRiel("Riegos", ruta == Seccion.RIEGOS.name, Seccion.RIEGOS.color, { abrir(Seccion.RIEGOS) }) { IluRiego(38.dp) }
+            ItemRiel("Luna", ruta == Seccion.LUNA.name, Seccion.LUNA.color, { abrir(Seccion.LUNA) }) { Text("☾", fontSize = 30.sp) }
         }
     }
 }
 
 @Composable
-private fun ItemRiel(titulo: String, activo: Boolean, onClick: () -> Unit, ilu: @Composable () -> Unit) {
+private fun ItemRiel(titulo: String, activo: Boolean, color: androidx.compose.ui.graphics.Color, onClick: () -> Unit, ilu: @Composable () -> Unit) {
     Surface(onClick = onClick, shape = RoundedCornerShape(20.dp),
-        color = if (activo) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+        color = if (activo) color.copy(alpha = .22f) else androidx.compose.ui.graphics.Color.Transparent,
+        border = if (activo) androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = .6f)) else null,
         modifier = Modifier.width(104.dp)) {
         Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.height(40.dp), contentAlignment = Alignment.Center) { ilu() }
-            Text(titulo, style = MaterialTheme.typography.labelLarge,
+            Text(titulo, style = MaterialTheme.typography.labelLarge, color = color,
                 fontWeight = if (activo) FontWeight.Bold else FontWeight.Normal)
         }
     }

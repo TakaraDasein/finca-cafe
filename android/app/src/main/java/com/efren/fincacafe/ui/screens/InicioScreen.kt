@@ -19,6 +19,7 @@ import com.efren.fincacafe.lunar.LunarCalendar
 import com.efren.fincacafe.ui.FincaViewModel
 import com.efren.fincacafe.ui.components.*
 import com.efren.fincacafe.ui.theme.Noche
+import com.efren.fincacafe.ui.theme.color
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
@@ -76,22 +77,22 @@ fun MesaScreen(vm: FincaViewModel, abrir: (Seccion) -> Unit) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Resumen("Hoy", "%.1f".format(kgHoy), "kg", Modifier.weight(1f), destacado = true)
-            Resumen("Recolectores", "${trabajadores.size}", "", Modifier.weight(1f))
-            Resumen("En beneficio", "$activas", if (activas == 1) "tanda" else "tandas", Modifier.weight(1f))
+            Resumen("Hoy", "%.1f".format(kgHoy), "kg", Modifier.weight(1f), Seccion.COSECHA.color)
+            Resumen("Recolectores", "${trabajadores.size}", "", Modifier.weight(1f), Seccion.PAGOS.color)
+            Resumen("En beneficio", "$activas", if (activas == 1) "tanda" else "tandas", Modifier.weight(1f), Seccion.BENEFICIO.color)
         }
 
-        val cosecha: @Composable (Modifier) -> Unit = { m -> Tarjeta("Cosecha", "%.1f kg hoy".format(kgHoy), m, { abrir(Seccion.COSECHA) }) { IluCosecha() } }
+        val cosecha: @Composable (Modifier) -> Unit = { m -> Tarjeta("Cosecha", "%.1f kg hoy".format(kgHoy), m, { abrir(Seccion.COSECHA) }, seccion = Seccion.COSECHA) { IluCosecha() } }
         val pagos: @Composable (Modifier) -> Unit = { m -> Tarjeta("Pagos", tarifa?.let { "${pesos(it.precioKg)} / kg" } ?: "Fija el precio", m,
-            { abrir(Seccion.PAGOS) }) { IluPagos() } }
+            { abrir(Seccion.PAGOS) }, seccion = Seccion.PAGOS) { IluPagos() } }
         val beneficio: @Composable (Modifier) -> Unit = { m -> Tarjeta("Beneficio", if (activas == 0) "Sin tandas" else "$activas en proceso", m,
-            { abrir(Seccion.BENEFICIO) }) { IluBeneficio() } }
-        val lunaT: @Composable (Modifier) -> Unit = { m -> Tarjeta("Luna", luna.fase.nombre, m, { abrir(Seccion.LUNA) }, oscura = true) {
+            { abrir(Seccion.BENEFICIO) }, seccion = Seccion.BENEFICIO) { IluBeneficio() } }
+        val lunaT: @Composable (Modifier) -> Unit = { m -> Tarjeta("Luna", luna.fase.nombre, m, { abrir(Seccion.LUNA) }, seccion = Seccion.LUNA, oscura = true) {
             AnimatedMoon(luna.iluminacion, luna.creciente, Modifier.size(72.dp)) } }
         val lotesT: @Composable (Modifier) -> Unit = { m -> Tarjeta("Lotes", "${lotes.size} lotes · ${"%.0f".format(resumen.sumOf { it.kilos })} kg esta cosecha",
-            m, { abrir(Seccion.LOTES) }) { IluLotes(72.dp) } }
+            m, { abrir(Seccion.LOTES) }, seccion = Seccion.LOTES) { IluLotes(72.dp) } }
         val riegosT: @Composable (Modifier) -> Unit = { m -> Tarjeta("Riegos", if (diasRiego == null) "Sin registros" else "Último hace $diasRiego días",
-            m, { abrir(Seccion.RIEGOS) }, alerta = diasRiego != null && diasRiego > 5) { IluRiego(72.dp) } }
+            m, { abrir(Seccion.RIEGOS) }, seccion = Seccion.RIEGOS, alerta = diasRiego != null && diasRiego > 5) { IluRiego(72.dp) } }
         // Carrusel horizontal de tarjetas: se desliza con el dedo y se detiene en cada tarjeta.
         val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 700
         val anchoT = if (tablet) 260.dp else 168.dp
@@ -113,14 +114,14 @@ fun MesaScreen(vm: FincaViewModel, abrir: (Seccion) -> Unit) {
 }
 
 @Composable
-private fun Resumen(titulo: String, valor: String, unidad: String, modifier: Modifier, destacado: Boolean = false) {
+private fun Resumen(titulo: String, valor: String, unidad: String, modifier: Modifier, color: Color) {
     Surface(modifier, shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(titulo, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(valor, fontSize = 24.sp, fontWeight = FontWeight.Bold,
-                    color = if (destacado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                    color = color)
                 if (unidad.isNotEmpty()) Text(" $unidad", style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.padding(bottom = 4.dp))
             }
@@ -131,18 +132,20 @@ private fun Resumen(titulo: String, valor: String, unidad: String, modifier: Mod
 @Composable
 private fun Tarjeta(
     titulo: String, sub: String, modifier: Modifier, onClick: () -> Unit,
-    oscura: Boolean = false, alerta: Boolean = false, ilu: @Composable () -> Unit,
+    oscura: Boolean = false, alerta: Boolean = false, seccion: Seccion? = null, ilu: @Composable () -> Unit,
 ) {
+    val c = seccion?.color ?: MaterialTheme.colorScheme.outlineVariant
     Surface(
         onClick = onClick, modifier = modifier.heightIn(min = 176.dp), shape = RoundedCornerShape(26.dp),
-        color = if (oscura) Noche else MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, if (alerta) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant),
+        color = if (oscura) Noche else com.efren.fincacafe.ui.theme.tinte(c, .12f),
+        border = BorderStroke(if (alerta) 1.5.dp else 1.dp, if (alerta) MaterialTheme.colorScheme.error else c.copy(alpha = .55f)),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
             ilu()
-            Spacer(Modifier.height(18.dp))
-            Text(titulo, fontWeight = FontWeight.Bold, fontSize = 18.sp,
-                color = if (oscura) Color(0xFFEEEEEE) else MaterialTheme.colorScheme.onSurface)
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.width(28.dp).height(4.dp).background(c, RoundedCornerShape(2.dp)))
+            Spacer(Modifier.height(6.dp))
+            Text(titulo, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = if (oscura) Color(0xFFEEEEEE) else c)
             Text(sub, style = MaterialTheme.typography.bodySmall,
                 color = if (oscura) Color(0xFFBDBDC7) else if (alerta) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -180,7 +183,7 @@ fun LunaScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (volver != null) IconButton(volver) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
-            Text("Calendario lunar", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text("Calendario lunar", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
         }
         Surface(shape = RoundedCornerShape(26.dp), color = Noche, contentColor = Color(0xFFEEEEEE)) {
             Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
