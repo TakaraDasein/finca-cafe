@@ -144,8 +144,12 @@ fun FincasScreen(vm: FincaViewModel) {
         items(fincas, key = { it.id }) { f ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
-                    Text(f.nombre, style = MaterialTheme.typography.titleMedium)
-                    Text(listOfNotNull(f.municipio.ifBlank { null }, f.altitudMsnm?.let { "$it msnm" }).joinToString(" · "))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(f.nombre, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        if (f.id == fincas.minOf { it.id }) LocalEditarFinca.current?.let { TextButton(it) { Text("Editar ✎") } }
+                    }
+                    Text(listOfNotNull(f.municipio.ifBlank { null }, f.departamento.ifBlank { null },
+                        f.hectareas.takeIf { it > 0 }?.let { "$it ha" }, f.altitudMsnm?.let { "$it msnm" }).joinToString(" · "))
                     lotes.filter { it.fincaId == f.id }.forEach { l ->
                         val kg = resumen.firstOrNull { it.loteId == l.id }?.kilos ?: 0.0
                         ListItem(
@@ -182,6 +186,7 @@ internal fun Pantalla(
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(Modifier.padding(top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (volver != null) IconButton(volver) { Text("‹", style = MaterialTheme.typography.headlineMedium) }
+            LocalInicio.current?.let { if (volver != null) IconButton(it) { Text("⌂", style = MaterialTheme.typography.headlineSmall) } }
             if (ilu != null) { ilu(); Spacer(Modifier.width(10.dp)) }
             Text(titulo, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             FilledTonalButton(onClick = onAccion) { Text(accion) }
@@ -197,6 +202,9 @@ internal fun Pantalla(
 
 /** La sección actual le pasa a [Pantalla] cómo volver a la Mesa y su ilustración. */
 internal val LocalVolver = staticCompositionLocalOf<(() -> Unit)?> { null }
+/** Volver a la portada (inicio) y editar los datos de la finca. */
+val LocalInicio = staticCompositionLocalOf<(() -> Unit)?> { null }
+val LocalEditarFinca = staticCompositionLocalOf<(() -> Unit)?> { null }
 internal val LocalIlustracion = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
 
 @Composable

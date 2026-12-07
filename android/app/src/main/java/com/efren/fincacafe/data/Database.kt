@@ -25,6 +25,8 @@ data class Finca(
     val nombre: String,
     val municipio: String = "",
     val altitudMsnm: Int? = null,
+    @ColumnInfo(defaultValue = "") val departamento: String = "",
+    @ColumnInfo(defaultValue = "0") val hectareas: Double = 0.0,
 )
 
 @Entity(
@@ -265,6 +267,7 @@ data class PagoConNombre(
 interface FincaDao {
     @Query("SELECT * FROM finca ORDER BY nombre") fun fincas(): Flow<List<Finca>>
     @Insert suspend fun insertFinca(f: Finca): Long
+    @Update suspend fun updateFinca(f: Finca)
 
     @Query("SELECT * FROM lote ORDER BY nombre") fun lotes(): Flow<List<Lote>>
     @Insert suspend fun insertLote(l: Lote): Long
@@ -460,9 +463,9 @@ interface FincaDao {
     entities = [Finca::class, Lote::class, Trabajador::class, Tarifa::class, Pago::class,
         Recoleccion::class, Jornal::class, Movimiento::class, Riego::class,
         Tanda::class, EtapaTanda::class, Medicion::class],
-    version = 4,
+    version = 5,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): FincaDao

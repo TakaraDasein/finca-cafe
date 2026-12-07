@@ -64,11 +64,16 @@ fun MesaScreen(vm: FincaViewModel, abrir: (Seccion) -> Unit) {
             Column(Modifier.align(Alignment.TopStart).padding(16.dp)) {
                 Text(fecha.replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelLarge)
-                Text("Pedacito de Cielo", fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                Text(vm.finca.collectAsState().value?.nombre ?: "Pedacito de Cielo", fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
                     fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontWeight = FontWeight.Bold,
                     fontSize = if (anchoPantalla >= 700) 38.sp else 30.sp, color = MaterialTheme.colorScheme.primary)
             }
-            AnimatedMoon(luna.iluminacion, luna.creciente, Modifier.align(Alignment.TopEnd).padding(12.dp).size(36.dp))
+            Row(Modifier.align(Alignment.TopEnd).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                LocalInicio.current?.let { ir ->
+                    if (anchoPantalla < 700) FilledTonalIconButton(ir) { Text("⌂", fontSize = 22.sp) }
+                }
+                AnimatedMoon(luna.iluminacion, luna.creciente, Modifier.padding(4.dp).size(36.dp))
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Resumen("Hoy", "%.1f".format(kgHoy), "kg", Modifier.weight(1f), destacado = true)

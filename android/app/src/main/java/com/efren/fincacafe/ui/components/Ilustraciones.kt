@@ -394,7 +394,8 @@ fun IluEtapa(etapa: String?, tam: Dp = 64.dp, modifier: Modifier = Modifier) = w
  * montañas, surcos de café con granos rojos y la casa de la finca con humo. Lienzo 160×100.
  */
 @Composable
-fun IluPedacitoCielo(modifier: Modifier = Modifier, cubrir: Boolean = false) {
+fun IluPedacitoCielo(modifier: Modifier = Modifier, cubrir: Boolean = false, departamento: String? = LocalDepartamento.current) {
+    val paisaje = Departamentos.de(departamento)?.paisaje ?: emptySet()
     val inf = rememberInfiniteTransition(label = "cielo")
     val t by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(12_000, easing = LinearEasing)), label = "t")
     Canvas(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))) {
@@ -421,11 +422,80 @@ fun IluPedacitoCielo(modifier: Modifier = Modifier, cubrir: Boolean = false) {
                     }
                 }
                 // Montañas lejanas y cercanas
-                relleno("M0 62 L26 40 L44 52 L70 30 L96 50 L116 42 L160 60 L160 100 L0 100 Z", Color(0xFF2E2620))
-                trazo("M0 62 L26 40 L44 52 L70 30 L96 50 L116 42 L160 60", Tinta.linea2, 1.6f)
-                trazo("M64 35 L70 30 L76 35", Tinta.linea, 1.6f) // nieve en la cima
+                if (Paisaje.LLANO in paisaje) {
+                    relleno("M0 66 L160 64 L160 100 L0 100 Z", Color(0xFF2E2620))
+                    trazo("M0 66 L160 64", Tinta.linea2, 1.6f)
+                } else if (Paisaje.VOLCAN in paisaje) {
+                    relleno("M0 62 L26 44 L44 52 L62 32 L78 32 L98 50 L116 42 L160 60 L160 100 L0 100 Z", Color(0xFF2E2620))
+                    trazo("M0 62 L26 44 L44 52 L62 32 L78 32 L98 50 L116 42 L160 60", Tinta.linea2, 1.6f)
+                    for (i in 0 until 3) {   // fumarola
+                        val f = ciclo(t, 4f, -i * 1.3f)
+                        drawCircle(Tinta.linea2.copy(alpha = .45f * (1 - f)), 2f + 4f * f, Offset(70f + 6f * f, 30f - 14f * f))
+                    }
+                } else if (Paisaje.CANON in paisaje) {
+                    relleno("M0 56 L30 40 L58 48 L70 66 L80 66 L92 46 L122 38 L160 54 L160 100 L0 100 Z", Color(0xFF3A2A20))
+                    trazo("M0 56 L30 40 L58 48 L70 66 M80 66 L92 46 L122 38 L160 54", Tinta.c2, 1.6f)
+                    trazo("M40 52 L60 56 M98 52 L118 48 M20 50 L44 50", Tinta.c3, 1.2f) // estratos
+                } else {
+                    relleno("M0 62 L26 40 L44 52 L70 30 L96 50 L116 42 L160 60 L160 100 L0 100 Z", Color(0xFF2E2620))
+                    trazo("M0 62 L26 40 L44 52 L70 30 L96 50 L116 42 L160 60", Tinta.linea2, 1.6f)
+                    if (Paisaje.NEVADO in paisaje) {
+                        relleno("M60 38.5 L70 30 L80 38 L76 37 L72 40 L68 37 L64 40 Z", Color(0xFFF2ECE4))
+                        relleno("M20 45 L26 40 L32 44.5 L28 44 L24 46 Z", Color(0xFFF2ECE4))
+                    } else trazo("M64 35 L70 30 L76 35", Tinta.linea, 1.6f)
+                }
+                if (Paisaje.MAR in paisaje) {
+                    relleno("M96 64 C110 58 140 56 160 56 V100 H96 Z", Color(0xFF1F3A4A))
+                    for (i in 0 until 3) {
+                        val dx = 6f * onda(t, 4f, i * 1.2f)
+                        trazo("M${108 + dx + i * 14} ${64 + i * 3} q3 -2 6 0 q3 2 6 0", Color(0xFF7FB8D6), 1.2f)
+                    }
+                }
                 relleno("M0 76 C30 60 60 62 84 72 C108 62 136 62 160 72 L160 100 L0 100 Z", Color(0xFF241D18))
                 trazo("M0 76 C30 60 60 62 84 72 C108 62 136 62 160 72", Tinta.linea, 2f)
+                // Elementos propios del departamento
+                if (Paisaje.RIO in paisaje) {
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(5f, 4f), -18f * ciclo(t, 3f))
+                    trazo("M150 66 C130 70 120 66 104 72 C92 76 96 82 84 84", Color(0xFF5E9EC2), 2.4f)
+                    trazo("M150 66 C130 70 120 66 104 72 C92 76 96 82 84 84", Color(0xFFB8DDF0), 1f, dash)
+                }
+                if (Paisaje.PALMA_CERA in paisaje) listOf(138f to 70f, 150f to 66f, 22f to 72f).forEachIndexed { i, (x, y) ->
+                    drawLine(Tinta.linea, Offset(x, y), Offset(x, y - 34f), 1.4f, StrokeCap.Round)
+                    rotate(6f * (onda(t, 5f, i.toFloat()) - .5f), pivot = Offset(x, y - 34f)) {
+                        trazo("M$x ${y - 34} q-6 -2 -9 3 M$x ${y - 34} q6 -2 9 3 M$x ${y - 34} q-3 -5 -8 -6 M$x ${y - 34} q3 -5 8 -6", Tinta.hoja, 1.4f)
+                    }
+                }
+                if (Paisaje.GUADUA in paisaje) for (i in 0 until 4) {
+                    val x = 4f + i * 4f
+                    rotate(2f * (onda(t, 4f, i * .5f) - .5f) + (i - 1.5f) * 3f, pivot = Offset(x, 82f)) {
+                        trazo("M$x 82 V${50 + i * 3} M${x - 1} 72 h2 M${x - 1} 64 h2", Color(0xFF9DB86B), 1.4f)
+                        trazo("M$x ${52 + i * 3} q-5 2 -7 6 M$x ${58 + i * 3} q5 1 7 5", Tinta.hoja, 1f)
+                    }
+                }
+                if (Paisaje.FRAILEJON in paisaje) listOf(120f to 76f, 132f to 74f, 144f to 77f, 154f to 75f).forEach { (x, y) ->
+                    drawLine(Tinta.c2, Offset(x, y), Offset(x, y - 7f), 2f, StrokeCap.Round)
+                    drawCircle(Color(0xFFB9C4A0), 3.2f, Offset(x, y - 8f))
+                    drawCircle(Color(0xFFE8D36A), 1f, Offset(x, y - 11f))
+                }
+                if (Paisaje.DESIERTO in paisaje) listOf(130f to 76f, 146f to 74f).forEach { (x, y) ->
+                    trazo("M$x $y V${y - 12} M$x ${y - 6} h-4 v-4 M$x ${y - 8} h4 v-4", Color(0xFF9DB86B), 2f)
+                }
+                if (Paisaje.LLANO in paisaje) listOf(120f to 66f, 136f to 65f, 30f to 67f).forEachIndexed { i, (x, y) ->
+                    drawLine(Tinta.linea2, Offset(x, y), Offset(x + 1f, y - 20f), 1.4f, StrokeCap.Round)
+                    rotate(5f * (onda(t, 4f, i.toFloat()) - .5f), pivot = Offset(x + 1f, y - 20f)) {
+                        trazo("M${x + 1} ${y - 20} q-6 0 -8 5 M${x + 1} ${y - 20} q6 0 8 5 M${x + 1} ${y - 20} q0 -5 -6 -7 M${x + 1} ${y - 20} q0 -5 6 -7", Tinta.hoja, 1.2f)
+                    }
+                }
+                if (Paisaje.SELVA in paisaje) listOf(116f to 72f, 130f to 70f, 146f to 72f, 156f to 70f).forEachIndexed { i, (x, y) ->
+                    drawLine(Tinta.c2, Offset(x, y), Offset(x, y - 14f), 2f)
+                    val r = 7f + 1.2f * onda(t, 5f, i * .8f)
+                    drawCircle(Color(0xFF4E7A45), r, Offset(x, y - 18f)); drawCircle(Tinta.hoja.copy(alpha = .8f), r * .6f, Offset(x - 2f, y - 20f))
+                }
+                if (Paisaje.SILLETA in paisaje) translate(124f, 70f) {
+                    relleno("M0 0 H20 V4 H0 Z", Tinta.c2)
+                    listOf(Color(0xFFE57373), Color(0xFFFFD54F), Color(0xFFBA68C8), Color(0xFFFFFFFF), Color(0xFFFF8A65))
+                        .forEachIndexed { i, c -> drawCircle(c, 2.6f + .4f * onda(t, 3f, i * .5f), Offset(2f + i * 4f, -2f - (i % 2) * 2f)) }
+                }
                 // Surcos de café con matas y granos
                 val dash = PathEffect.dashPathEffect(floatArrayOf(3f, 4f), -14f * ciclo(t, 4f))
                 trazo("M4 86 C34 72 62 74 86 82", Tinta.hoja, 2f, dash)

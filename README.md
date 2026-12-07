@@ -1,6 +1,6 @@
-# Finca Café
+# Pedacito de Cielo — app para la finca cafetera
 
-App Android para llevar la finca: kilos recogidos por trabajador, pagos, lotes,
+App Android (teléfono y tablet) para llevar la finca: kilos recogidos por trabajador, pagos, lotes,
 beneficio del café (revalse → despulpado → fermentación → lavado → secado → trilla → tostión → empaque),
 riegos y calendario lunar. Funciona sin internet: todo queda guardado en el teléfono.
 
@@ -15,7 +15,15 @@ riegos y calendario lunar. Funciona sin internet: todo queda guardado en el tel�
 <https://github.com/TakaraDasein/finca-cafe/releases/latest>, descarga `finca-cafe-*.apk` y ábrelo.
 Android pedirá permitir "instalar apps desconocidas" para el navegador; acéptalo una vez.
 
-Requiere Android 8.0 o superior.
+Requiere Android 8.0 o superior. Funciona en teléfono y en tablet (vertical u horizontal).
+
+## Primer uso
+
+Al abrirla por primera vez, un asistente pide: nombre de la finca, municipio, departamento (el dibujo de la finca
+cambia según el paisaje del departamento), extensión y altitud, primer lote y variedad, precio por kilo y recolectores.
+Todo se puede cambiar después (*Lotes › Editar ✎*). El botón **⌂** vuelve a la portada desde cualquier sección.
+
+Historial de cambios: [CHANGELOG.md](CHANGELOG.md).
 
 ## Tus datos
 
@@ -34,7 +42,7 @@ Requiere Android 8.0 o superior.
 ```
 android/publicar.sh 0.3.0
 ```
-Sube `versionCode`/`versionName`, compila el APK firmado, crea la etiqueta y el Release en GitHub.
+Agrega antes la sección `## v0.3.0` en `CHANGELOG.md` (serán las notas del Release). El script sube `versionCode`/`versionName`, compila el APK firmado, crea la etiqueta y el Release en GitHub.
 Necesita JDK 17, el SDK de Android, `gh` autenticado y `android/keystore.properties` con la llave de firma
 (la llave está fuera del repositorio; **sin ella no se pueden publicar actualizaciones que instalen encima**).
 

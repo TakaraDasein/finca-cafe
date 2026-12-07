@@ -12,5 +12,11 @@ sed -i "s/versionCode = [0-9]*/versionCode = $code/; s/versionName = \"[^\"]*\"/
 apk="app/build/outputs/apk/release/finca-cafe-$v.apk"
 cp app/build/outputs/apk/release/app-release.apk "$apk"
 git commit -qam "Versión $v" && git tag "v$v" && git push -q && git push -q origin "v$v"
-gh release create "v$v" "$apk" --verify-tag --title "Finca Café $v" --generate-notes
+# Notas de la versión: la sección "## v$v" de CHANGELOG.md (si existe)
+notas=$(awk -v v="## v$v" '$0==v{f=1;next} /^## /{f=0} f' ../CHANGELOG.md 2>/dev/null || true)
+if [ -n "$notas" ]; then
+  gh release create "v$v" "$apk" --verify-tag --title "Pedacito de Cielo $v" --notes "$notas"
+else
+  gh release create "v$v" "$apk" --verify-tag --title "Pedacito de Cielo $v" --generate-notes
+fi
 echo "Publicado: v$v (versionCode $code)"

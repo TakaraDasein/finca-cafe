@@ -1,0 +1,25 @@
+# Cambios
+
+## v0.5.0
+- **Asistente de primeros registros**: al instalar, la app pide el nombre de la finca, municipio, departamento,
+  extensión (con equivalencia en cuadras y m²), altitud, primer lote y variedad, precio por kilo y recolectores.
+  Se puede volver a abrir desde *Lotes › Editar ✎*.
+- **Paisaje por departamento**: la ilustración de la finca cambia según el departamento
+  (nevados, volcanes, palma de cera, guaduales, páramo, cañón del Chicamocha, río, desierto, llano, selva, mar, silletas).
+- **Botón de inicio ⌂** en la Mesa y en cada sección (en tablet, en el menú lateral) para volver a la portada.
+- La portada y el encabezado muestran el nombre y el departamento de tu finca.
+- Base de datos v5 (migración automática; las copias de versiones anteriores se restauran sin problema).
+
+## v0.4.0
+- Portada *Pedacito de Cielo* con ilustración animada y menú inicial.
+- Encabezado ilustrado en la Mesa; tarjetas en carrusel horizontal.
+
+## v0.3.1
+- Copia automática diaria en *Descargas › FincaCafe* (sobrevive a desinstalar, guarda 14, no copia una app vacía).
+
+## v0.3.0
+- Diseño para tablet: menú lateral, Mesa en 3 columnas, listas en cuadrícula, perfil con calendario al lado.
+
+## v0.2.0
+- Perfil del recolector con calendario de kilos y acumulados; nombre editable de tandas; etapa Revalse.
+- Respaldo y restauración manual; topes contra errores de digitación; ícono propio.

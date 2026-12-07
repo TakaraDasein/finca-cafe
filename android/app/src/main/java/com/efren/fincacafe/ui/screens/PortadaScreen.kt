@@ -20,13 +20,14 @@ import com.efren.fincacafe.ui.components.*
 /** Menú inicial: portada de la finca con su ilustración y accesos a cada parte. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PortadaScreen(entrar: () -> Unit, abrir: (Seccion) -> Unit) {
+fun PortadaScreen(finca: com.efren.fincacafe.data.Finca?, entrar: () -> Unit, abrir: (Seccion) -> Unit) {
+    val nombre = finca?.nombre ?: "Pedacito de Cielo"
     val ancho = androidx.compose.ui.platform.LocalConfiguration.current
     val horizontal = ancho.screenWidthDp > ancho.screenHeightDp && ancho.screenWidthDp >= 600
     val titulo: @Composable () -> Unit = {
-        Text("Finca cafetera", style = MaterialTheme.typography.labelLarge, letterSpacing = 3.sp,
+        Text(listOfNotNull("Finca cafetera", finca?.departamento?.ifBlank { null }).joinToString(" · "), style = MaterialTheme.typography.labelLarge, letterSpacing = 3.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Pedacito\nde Cielo", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic,
+        Text(nombre, fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic,
             fontWeight = FontWeight.Bold, fontSize = 46.sp, lineHeight = 48.sp, color = MaterialTheme.colorScheme.primary)
     }
     val menu: @Composable () -> Unit = {

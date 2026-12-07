@@ -47,6 +47,16 @@ class MainActivity : ComponentActivity() {
                 val nav = rememberNavController()
                 var acciones by remember { mutableStateOf(false) }
                 val tablet = esTablet()
+                val sinFinca by vm.sinFinca.collectAsState()
+                val finca by vm.finca.collectAsState()
+                val prefs = remember { getSharedPreferences("app", MODE_PRIVATE) }
+                // Espera a saber si hay finca para elegir la primera pantalla.
+                val inicio = when (sinFinca) {
+                    null -> return@FincaTheme
+                    true -> if (prefs.getBoolean("asistente_omitido", false)) "portada" else "asistente"
+                    false -> "portada"
+                }
+                val irInicio: () -> Unit = { nav.navigate("portada") { popUpTo(0) { inclusive = true } } }
                 val ruta = nav.currentBackStackEntryAsState().value?.destination?.route
                 val abrir: (Seccion) -> Unit = {
                     nav.navigate(it.name) { launchSingleTop = true; if (tablet) popUpTo("mesa") }
@@ -54,12 +64,14 @@ class MainActivity : ComponentActivity() {
                 val irMesa: () -> Unit = { nav.popBackStack("mesa", inclusive = false) }
                 val volver: (() -> Unit)? = if (tablet) null else ({ nav.popBackStack() })
 
+                CompositionLocalProvider(LocalDepartamento provides finca?.departamento, LocalInicio provides irInicio,
+                    LocalEditarFinca provides { nav.navigate("editarFinca") }) {
                 Scaffold { pad ->
                   Row(Modifier.padding(pad).fillMaxSize()) {
-                    if (tablet && ruta != "portada" && ruta != null) Riel(ruta, irMesa, abrir) { acciones = true }
+                    if (tablet && ruta !in listOf("portada", "asistente", "editarFinca", null)) Riel(ruta, irInicio, irMesa, abrir) { acciones = true }
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
                         NavHost(
-                            nav, startDestination = "portada",
+                            nav, startDestination = remember { inicio },
                             modifier = if (tablet) Modifier.fillMaxSize().padding(horizontal = 8.dp)
                                 else Modifier.widthIn(max = ANCHO_MAX).fillMaxHeight(),
                             enterTransition = { slideInHorizontally { it / 4 } + fadeIn() },
@@ -67,9 +79,16 @@ class MainActivity : ComponentActivity() {
                             popEnterTransition = { fadeIn() },
                             popExitTransition = { slideOutHorizontally { it / 4 } + fadeOut() },
                         ) {
+                            composable("asistente") {
+                                AsistenteScreen(vm, onListo = { nav.navigate("mesa") { popUpTo(0) { inclusive = true } } },
+                                    onOmitir = { prefs.edit().putBoolean("asistente_omitido", true).apply(); irInicio() })
+                            }
+                            composable("editarFinca") {
+                                finca?.let { f -> AsistenteScreen(vm, editar = f, onListo = { nav.popBackStack() }, onOmitir = { nav.popBackStack() }) }
+                            }
                             composable("portada") {
                                 val aMesa = { nav.navigate("mesa") { popUpTo("portada") { inclusive = true } } }
-                                PortadaScreen(entrar = aMesa, abrir = { aMesa(); abrir(it) })
+                                PortadaScreen(finca, entrar = aMesa, abrir = { aMesa(); abrir(it) })
                             }
                             composable("mesa") {
                                 Box(Modifier.fillMaxSize()) {
@@ -96,6 +115,7 @@ class MainActivity : ComponentActivity() {
                   }
                 }
 
+                }
                 if (acciones) ModalBottomSheet(onDismissRequest = { acciones = false }) {
                     Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("¿Qué vas a registrar?", fontWeight = FontWeight.Bold, fontSize = 20.sp,
@@ -130,7 +150,7 @@ fun esTablet() = androidx.compose.ui.platform.LocalConfiguration.current.screenW
 
 /** Menú lateral fijo para tablet: la Mesa y cada sección con su ilustración, y el botón de registrar. */
 @Composable
-private fun Riel(ruta: String?, irMesa: () -> Unit, abrir: (Seccion) -> Unit, onMas: () -> Unit) {
+private fun Riel(ruta: String?, irInicio: () -> Unit, irMesa: () -> Unit, abrir: (Seccion) -> Unit, onMas: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxHeight().width(124.dp)) {
         Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -138,6 +158,7 @@ private fun Riel(ruta: String?, irMesa: () -> Unit, abrir: (Seccion) -> Unit, on
                 Text("+", fontSize = 36.sp)
             }
             Spacer(Modifier.height(10.dp))
+            ItemRiel("Inicio", false, irInicio) { Text("⌂", fontSize = 30.sp, color = MaterialTheme.colorScheme.primary) }
             ItemRiel("Mesa", ruta == "mesa", irMesa) { Text("▦", fontSize = 30.sp, color = MaterialTheme.colorScheme.primary) }
             ItemRiel("Cosecha", ruta == Seccion.COSECHA.name, { abrir(Seccion.COSECHA) }) { IluCosecha(38.dp) }
             ItemRiel("Pagos", ruta == Seccion.PAGOS.name, { abrir(Seccion.PAGOS) }) { IluPagos(38.dp) }

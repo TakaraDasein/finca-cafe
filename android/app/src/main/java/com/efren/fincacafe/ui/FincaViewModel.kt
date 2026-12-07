@@ -52,6 +52,25 @@ class FincaViewModel(private val dao: FincaDao) : ViewModel() {
         dao.insertFinca(Finca(nombre = nombre, municipio = municipio, altitudMsnm = altitud))
     }
 
+    /** Finca principal (la primera creada): da nombre e ilustración a la portada. */
+    val finca: StateFlow<Finca?> = dao.fincas().map { l -> l.minByOrNull { it.id } }.state(null)
+    /** null mientras carga; true si no hay ninguna finca (primer uso). */
+    val sinFinca: StateFlow<Boolean?> = dao.fincas().map { it.isEmpty() }.state(null)
+
+    /** Primeros registros del asistente, en orden. */
+    fun configurarInicio(
+        finca: Finca, lote: String, variedad: String, haLote: Double,
+        precioKg: Long?, recolectores: List<String>,
+    ) = viewModelScope.launch {
+        val fid = if (finca.id == 0L) dao.insertFinca(finca) else { dao.updateFinca(finca); finca.id }
+        if (lote.isNotBlank()) dao.insertLote(Lote(fincaId = fid, nombre = lote.trim(), variedad = variedad, hectareas = haLote))
+        precioKg?.takeIf { it > 0 }?.let { dao.insertTarifa(Tarifa(desdeEpochDay = hoy, precioKg = it)); dao.completarSinPrecio(it) }
+        recolectores.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            .forEach { dao.insertTrabajador(Trabajador(nombre = it)) }
+    }
+
+    fun actualizarFinca(f: Finca) = viewModelScope.launch { dao.updateFinca(f) }
+
     fun agregarLote(fincaId: Long, nombre: String, variedad: String, ha: Double) = viewModelScope.launch {
         dao.insertLote(Lote(fincaId = fincaId, nombre = nombre, variedad = variedad, hectareas = ha))
     }
