@@ -1,5 +1,12 @@
 # Cambios
 
+## v0.6.0
+- **Color por apartado** para ubicarse de un vistazo: Cosecha (rojo cereza), Pagos (verde billete),
+  Beneficio (ámbar), Lotes (verde monte), Riegos (azul agua), Luna (lavanda).
+- Cada sección toma su color en el título, una franja bajo el encabezado, botones, chips y tarjetas.
+- El carrusel de la Mesa, el resumen del día, los accesos de la portada, el menú **+** y el menú lateral de tablet
+  usan el mismo color de cada apartado.
+
 ## v0.5.0
 - **Asistente de primeros registros**: al instalar, la app pide el nombre de la finca, municipio, departamento,
   extensión (con equivalencia en cuadras y m²), altitud, primer lote y variedad, precio por kilo y recolectores.
