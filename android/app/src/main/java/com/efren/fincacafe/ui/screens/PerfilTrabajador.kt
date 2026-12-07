@@ -43,7 +43,7 @@ fun PerfilTrabajador(vm: FincaViewModel, t: Trabajador, onCerrar: () -> Unit) {
     val diasTrabajados = porDia.count { it.value > 0 }
 
     Dialog(onCerrar, DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize()) {
+        com.efren.fincacafe.ui.components.HojaCompleta {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AvatarTrabajador(t.nombre, 64.dp)

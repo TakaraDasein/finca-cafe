@@ -195,7 +195,7 @@ internal fun NuevaTanda(vm: FincaViewModel, loteFijo: Lote?, onCerrar: () -> Uni
     }.collectAsState(0.0)
 
     Dialog(onCerrar, DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize()) {
+        com.efren.fincacafe.ui.components.HojaCompleta {
             LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -272,7 +272,7 @@ fun TandaDetalle(vm: FincaViewModel, id: Long, onCerrar: () -> Unit) {
     val pergamino = etapas.firstOrNull { it.etapa == Etapa.SECADO.name }?.kgSalida
 
     Dialog(onCerrar, DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize()) {
+        com.efren.fincacafe.ui.components.HojaCompleta {
             LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {

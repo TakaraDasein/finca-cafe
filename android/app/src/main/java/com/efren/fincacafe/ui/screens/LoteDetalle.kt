@@ -41,7 +41,7 @@ fun LoteDetalle(vm: FincaViewModel, lote: Lote, onCerrar: () -> Unit) {
     var tandaAbierta by remember { mutableStateOf<Long?>(null) }
 
     Dialog(onCerrar, DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize()) {
+        com.efren.fincacafe.ui.components.HojaCompleta {
             LazyColumn(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {

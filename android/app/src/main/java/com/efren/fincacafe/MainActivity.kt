@@ -38,9 +38,10 @@ class MainActivity : ComponentActivity() {
                 val volver: () -> Unit = { nav.popBackStack() }
 
                 Scaffold { pad ->
-                    Box(Modifier.padding(pad).fillMaxSize()) {
+                    Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                         NavHost(
                             nav, startDestination = "mesa",
+                            modifier = Modifier.widthIn(max = com.efren.fincacafe.ui.components.ANCHO_MAX).fillMaxHeight(),
                             enterTransition = { slideInHorizontally { it / 4 } + fadeIn() },
                             exitTransition = { fadeOut() },
                             popEnterTransition = { fadeIn() },
