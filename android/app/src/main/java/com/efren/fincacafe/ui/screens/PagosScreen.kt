@@ -1,5 +1,7 @@
 package com.efren.fincacafe.ui.screens
 
+import androidx.compose.foundation.lazy.grid.items
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,7 +51,7 @@ fun PagosScreen(vm: FincaViewModel) {
     var pagoSel by remember { mutableStateOf<PagoConNombre?>(null) }
 
     Pantalla("Pagos", "Calculadora", { captura = Captura.Libre }) {
-        item {
+        fila {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -71,7 +73,7 @@ fun PagosScreen(vm: FincaViewModel) {
                 }
             }
         }
-        item { Text("Pendiente por pagar", style = MaterialTheme.typography.titleMedium) }
+        fila { Text("Pendiente por pagar", style = MaterialTheme.typography.titleMedium) }
         items(trabajadores, key = { it.id }) { t ->
             val pend by remember(t.id) { vm.pendiente(t.id) }.collectAsState(Pendiente(0.0, 0, 0, 0, 0))
             Card(onClick = { abierto = if (abierto == t.id) null else t.id }, modifier = Modifier.fillMaxWidth()) {
@@ -111,7 +113,7 @@ fun PagosScreen(vm: FincaViewModel) {
                 }
             }
         }
-        if (pagos.isNotEmpty()) item { Text("Pagos realizados (toca para enviar)", style = MaterialTheme.typography.titleMedium) }
+        if (pagos.isNotEmpty()) fila { Text("Pagos realizados (toca para enviar)", style = MaterialTheme.typography.titleMedium) }
         items(pagos, key = { "p" + it.pago.id }) { p ->
             Card(onClick = { pagoSel = p }, modifier = Modifier.fillMaxWidth()) {
                 ListItem(

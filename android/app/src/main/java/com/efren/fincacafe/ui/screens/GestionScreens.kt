@@ -1,5 +1,7 @@
 package com.efren.fincacafe.ui.screens
 
+import androidx.compose.foundation.lazy.grid.items
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,7 +36,7 @@ fun RecoleccionScreen(vm: FincaViewModel) {
     var perfil by remember { mutableStateOf<com.efren.fincacafe.data.Trabajador?>(null) }
 
     Pantalla("Cosecha", "+ Trabajador", { dialogo = true }) {
-        item {
+        fila {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton({ vm.fecha.value = fecha - 1 }) { Text("‹", style = MaterialTheme.typography.headlineSmall) }
                 Text(
@@ -173,7 +175,7 @@ fun FincasScreen(vm: FincaViewModel) {
 @Composable
 internal fun Pantalla(
     titulo: String, accion: String, onAccion: () -> Unit,
-    contenido: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
+    contenido: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit,
 ) {
     val volver = LocalVolver.current
     val ilu = LocalIlustracion.current
@@ -184,7 +186,12 @@ internal fun Pantalla(
             Text(titulo, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             FilledTonalButton(onClick = onAccion) { Text(accion) }
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp), content = contenido)
+        // En teléfono queda una columna; en tablet las tarjetas se reparten en 2 o 3 columnas.
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+            androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize = 420.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = 24.dp), content = contenido,
+        )
     }
 }
 
@@ -213,3 +220,7 @@ internal fun Formulario(
         dismissButton = { TextButton(onCerrar) { Text("Cancelar") } },
     )
 }
+
+/** Elemento que ocupa todo el ancho de la cuadrícula (títulos, filtros). */
+internal fun androidx.compose.foundation.lazy.grid.LazyGridScope.fila(content: @Composable () -> Unit) =
+    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { Column { content() } }

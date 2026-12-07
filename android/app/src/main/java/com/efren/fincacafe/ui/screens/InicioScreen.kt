@@ -62,25 +62,46 @@ fun MesaScreen(vm: FincaViewModel, abrir: (Seccion) -> Unit) {
             Resumen("En beneficio", "$activas", if (activas == 1) "tanda" else "tandas", Modifier.weight(1f))
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Tarjeta("Cosecha", "%.1f kg hoy".format(kgHoy), Modifier.weight(1f), { abrir(Seccion.COSECHA) }) { IluCosecha() }
-            Tarjeta("Pagos", tarifa?.let { "${pesos(it.precioKg)} / kg" } ?: "Fija el precio", Modifier.weight(1f),
-                { abrir(Seccion.PAGOS) }) { IluPagos() }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Tarjeta("Beneficio", if (activas == 0) "Sin tandas" else "$activas en proceso", Modifier.weight(1f),
-                { abrir(Seccion.BENEFICIO) }) { IluBeneficio() }
-            Tarjeta("Luna", luna.fase.nombre, Modifier.weight(1f), { abrir(Seccion.LUNA) }, oscura = true) {
-                AnimatedMoon(luna.iluminacion, luna.creciente, Modifier.size(72.dp))
+        val cosecha: @Composable (Modifier) -> Unit = { m -> Tarjeta("Cosecha", "%.1f kg hoy".format(kgHoy), m, { abrir(Seccion.COSECHA) }) { IluCosecha() } }
+        val pagos: @Composable (Modifier) -> Unit = { m -> Tarjeta("Pagos", tarifa?.let { "${pesos(it.precioKg)} / kg" } ?: "Fija el precio", m,
+            { abrir(Seccion.PAGOS) }) { IluPagos() } }
+        val beneficio: @Composable (Modifier) -> Unit = { m -> Tarjeta("Beneficio", if (activas == 0) "Sin tandas" else "$activas en proceso", m,
+            { abrir(Seccion.BENEFICIO) }) { IluBeneficio() } }
+        val lunaT: @Composable (Modifier) -> Unit = { m -> Tarjeta("Luna", luna.fase.nombre, m, { abrir(Seccion.LUNA) }, oscura = true) {
+            AnimatedMoon(luna.iluminacion, luna.creciente, Modifier.size(72.dp)) } }
+        val lotesT: @Composable (Modifier) -> Unit = { m -> Tarjeta("Lotes", "${lotes.size} lotes · ${"%.0f".format(resumen.sumOf { it.kilos })} kg esta cosecha",
+            m, { abrir(Seccion.LOTES) }) { IluLotes(72.dp) } }
+        val riegosT: @Composable (Modifier) -> Unit = { m -> Tarjeta("Riegos", if (diasRiego == null) "Sin registros" else "Último hace $diasRiego días",
+            m, { abrir(Seccion.RIEGOS) }, alerta = diasRiego != null && diasRiego > 5) { IluRiego(72.dp) } }
+        if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 700) {
+            // Tablet: tablero de 3 columnas
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                cosecha(Modifier.weight(1f)); pagos(Modifier.weight(1f)); beneficio(Modifier.weight(1f))
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                lotesT(Modifier.weight(1f)); riegosT(Modifier.weight(1f)); lunaT(Modifier.weight(1f))
+            }
+        } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Tarjeta("Cosecha", "%.1f kg hoy".format(kgHoy), Modifier.weight(1f), { abrir(Seccion.COSECHA) }) { IluCosecha() }
+                Tarjeta("Pagos", tarifa?.let { "${pesos(it.precioKg)} / kg" } ?: "Fija el precio", Modifier.weight(1f),
+                    { abrir(Seccion.PAGOS) }) { IluPagos() }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Tarjeta("Beneficio", if (activas == 0) "Sin tandas" else "$activas en proceso", Modifier.weight(1f),
+                    { abrir(Seccion.BENEFICIO) }) { IluBeneficio() }
+                Tarjeta("Luna", luna.fase.nombre, Modifier.weight(1f), { abrir(Seccion.LUNA) }, oscura = true) {
+                    AnimatedMoon(luna.iluminacion, luna.creciente, Modifier.size(72.dp))
+                }
+            }
+            TarjetaAncha("Lotes", "${lotes.size} lotes · ${"%.0f".format(resumen.sumOf { it.kilos })} kg esta cosecha",
+                { abrir(Seccion.LOTES) }) { IluLotes(64.dp) }
+            TarjetaAncha(
+                "Riegos",
+                if (diasRiego == null) "Sin registros" else "Último hace $diasRiego días",
+                { abrir(Seccion.RIEGOS) }, alerta = diasRiego != null && diasRiego > 5,
+            ) { IluRiego(64.dp) }
         }
-        TarjetaAncha("Lotes", "${lotes.size} lotes · ${"%.0f".format(resumen.sumOf { it.kilos })} kg esta cosecha",
-            { abrir(Seccion.LOTES) }) { IluLotes(64.dp) }
-        TarjetaAncha(
-            "Riegos",
-            if (diasRiego == null) "Sin registros" else "Último hace $diasRiego días",
-            { abrir(Seccion.RIEGOS) }, alerta = diasRiego != null && diasRiego > 5,
-        ) { IluRiego(64.dp) }
         TarjetaRespaldo()
         Spacer(Modifier.height(80.dp)) // espacio para el botón flotante
     }
@@ -105,12 +126,12 @@ private fun Resumen(titulo: String, valor: String, unidad: String, modifier: Mod
 @Composable
 private fun Tarjeta(
     titulo: String, sub: String, modifier: Modifier, onClick: () -> Unit,
-    oscura: Boolean = false, ilu: @Composable () -> Unit,
+    oscura: Boolean = false, alerta: Boolean = false, ilu: @Composable () -> Unit,
 ) {
     Surface(
         onClick = onClick, modifier = modifier.heightIn(min = 176.dp), shape = RoundedCornerShape(26.dp),
         color = if (oscura) Noche else MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, if (alerta) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
             ilu()
@@ -118,7 +139,8 @@ private fun Tarjeta(
             Text(titulo, fontWeight = FontWeight.Bold, fontSize = 18.sp,
                 color = if (oscura) Color(0xFFEEEEEE) else MaterialTheme.colorScheme.onSurface)
             Text(sub, style = MaterialTheme.typography.bodySmall,
-                color = if (oscura) Color(0xFFBDBDC7) else MaterialTheme.colorScheme.onSurfaceVariant)
+                color = if (oscura) Color(0xFFBDBDC7) else if (alerta) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

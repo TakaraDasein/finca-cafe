@@ -1,5 +1,7 @@
 package com.efren.fincacafe.ui.screens
 
+import androidx.compose.foundation.lazy.grid.items
+
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.background
@@ -61,15 +63,15 @@ fun BeneficioScreen(vm: FincaViewModel) {
     LaunchedEffect(pedida) { if (pedida) { nueva = true; vm.abrirNuevaTanda.value = false } }
 
     Pantalla("Beneficio", "+ Tanda", { nueva = true }) {
-        if (tandas.isEmpty()) item {
+        if (tandas.isEmpty()) fila {
             Text("Crea una tanda con el café recogido de un lote para seguir su despulpado, " +
                 "fermentación, secado, trilla y tostión.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val activas = tandas.filter { it.tanda.finMillis == null }
         val cerradas = tandas.filter { it.tanda.finMillis != null }
-        if (activas.isNotEmpty()) item { Text("En proceso", style = MaterialTheme.typography.titleMedium) }
+        if (activas.isNotEmpty()) fila { Text("En proceso", style = MaterialTheme.typography.titleMedium) }
         items(activas, key = { it.tanda.id }) { TarjetaTanda(vm, it) { abierta = it.tanda.id } }
-        if (cerradas.isNotEmpty()) item { Text("Terminadas", style = MaterialTheme.typography.titleMedium) }
+        if (cerradas.isNotEmpty()) fila { Text("Terminadas", style = MaterialTheme.typography.titleMedium) }
         items(cerradas, key = { it.tanda.id }) { TarjetaTanda(vm, it) { abierta = it.tanda.id } }
     }
     if (nueva) NuevaTanda(vm, null) { nueva = false }

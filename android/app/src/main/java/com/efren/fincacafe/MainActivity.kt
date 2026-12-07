@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.efren.fincacafe.ui.FincaViewModel
 import com.efren.fincacafe.ui.components.*
@@ -34,14 +36,22 @@ class MainActivity : ComponentActivity() {
                 val vm: FincaViewModel = viewModel(factory = FincaViewModel.factory(dao))
                 val nav = rememberNavController()
                 var acciones by remember { mutableStateOf(false) }
-                val abrir: (Seccion) -> Unit = { nav.navigate(it.name) { launchSingleTop = true } }
-                val volver: () -> Unit = { nav.popBackStack() }
+                val tablet = esTablet()
+                val ruta = nav.currentBackStackEntryAsState().value?.destination?.route
+                val abrir: (Seccion) -> Unit = {
+                    nav.navigate(it.name) { launchSingleTop = true; if (tablet) popUpTo("mesa") }
+                }
+                val irMesa: () -> Unit = { nav.popBackStack("mesa", inclusive = false) }
+                val volver: (() -> Unit)? = if (tablet) null else ({ nav.popBackStack() })
 
                 Scaffold { pad ->
-                    Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                  Row(Modifier.padding(pad).fillMaxSize()) {
+                    if (tablet) Riel(ruta, irMesa, abrir) { acciones = true }
+                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
                         NavHost(
                             nav, startDestination = "mesa",
-                            modifier = Modifier.widthIn(max = com.efren.fincacafe.ui.components.ANCHO_MAX).fillMaxHeight(),
+                            modifier = if (tablet) Modifier.fillMaxSize().padding(horizontal = 8.dp)
+                                else Modifier.widthIn(max = ANCHO_MAX).fillMaxHeight(),
                             enterTransition = { slideInHorizontally { it / 4 } + fadeIn() },
                             exitTransition = { fadeOut() },
                             popEnterTransition = { fadeIn() },
@@ -50,7 +60,7 @@ class MainActivity : ComponentActivity() {
                             composable("mesa") {
                                 Box(Modifier.fillMaxSize()) {
                                     MesaScreen(vm, abrir)
-                                    LargeFloatingActionButton(
+                                    if (!tablet) LargeFloatingActionButton(
                                         onClick = { acciones = true },
                                         modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
                                         shape = RoundedCornerShape(24.dp),
@@ -69,6 +79,7 @@ class MainActivity : ComponentActivity() {
                             seccion(Seccion.LUNA, {}) { LunaScreen() }
                         }
                     }
+                  }
                 }
 
                 if (acciones) ModalBottomSheet(onDismissRequest = { acciones = false }) {
@@ -95,6 +106,44 @@ private fun Accion(titulo: String, sub: String, ilu: @Composable () -> Unit, onC
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             ilu(); Spacer(Modifier.width(14.dp))
             Column { Text(titulo, fontWeight = FontWeight.Bold); Text(sub, style = MaterialTheme.typography.bodySmall) }
+        }
+    }
+}
+
+/** Tablet: pantalla de al menos 700 dp de ancho (vertical u horizontal). */
+@Composable
+fun esTablet() = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 700
+
+/** Menú lateral fijo para tablet: la Mesa y cada sección con su ilustración, y el botón de registrar. */
+@Composable
+private fun Riel(ruta: String?, irMesa: () -> Unit, abrir: (Seccion) -> Unit, onMas: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxHeight().width(124.dp)) {
+        Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LargeFloatingActionButton(onMas, shape = RoundedCornerShape(24.dp), modifier = Modifier.size(68.dp)) {
+                Text("+", fontSize = 36.sp)
+            }
+            Spacer(Modifier.height(10.dp))
+            ItemRiel("Mesa", ruta == "mesa", irMesa) { Text("▦", fontSize = 30.sp, color = MaterialTheme.colorScheme.primary) }
+            ItemRiel("Cosecha", ruta == Seccion.COSECHA.name, { abrir(Seccion.COSECHA) }) { IluCosecha(38.dp) }
+            ItemRiel("Pagos", ruta == Seccion.PAGOS.name, { abrir(Seccion.PAGOS) }) { IluPagos(38.dp) }
+            ItemRiel("Beneficio", ruta == Seccion.BENEFICIO.name, { abrir(Seccion.BENEFICIO) }) { IluBeneficio(38.dp) }
+            ItemRiel("Lotes", ruta == Seccion.LOTES.name, { abrir(Seccion.LOTES) }) { IluLotes(38.dp) }
+            ItemRiel("Riegos", ruta == Seccion.RIEGOS.name, { abrir(Seccion.RIEGOS) }) { IluRiego(38.dp) }
+            ItemRiel("Luna", ruta == Seccion.LUNA.name, { abrir(Seccion.LUNA) }) { Text("☾", fontSize = 30.sp) }
+        }
+    }
+}
+
+@Composable
+private fun ItemRiel(titulo: String, activo: Boolean, onClick: () -> Unit, ilu: @Composable () -> Unit) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(20.dp),
+        color = if (activo) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.width(104.dp)) {
+        Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.height(40.dp), contentAlignment = Alignment.Center) { ilu() }
+            Text(titulo, style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (activo) FontWeight.Bold else FontWeight.Normal)
         }
     }
 }

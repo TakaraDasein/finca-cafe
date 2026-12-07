@@ -56,11 +56,16 @@ fun PerfilTrabajador(vm: FincaViewModel, t: Trabajador, onCerrar: () -> Unit) {
                     }
                     TextButton(onCerrar) { Text("Cerrar") }
                 }
+                val tablet = com.efren.fincacafe.esTablet() &&
+                    androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp > androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+                val datos: @Composable () -> Unit = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Acumulado("Esta cosecha", cosecha?.kilos ?: 0.0, cosecha?.valor ?: 0, Modifier.weight(1f), true)
                     Acumulado("Desde siempre", total?.kilos ?: 0.0, total?.valor ?: 0, Modifier.weight(1f))
                 }
 
+                }
+                val calendario: @Composable () -> Unit = {
                 // Calendario del mes
                 Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surfaceContainer,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
@@ -102,6 +107,11 @@ fun PerfilTrabajador(vm: FincaViewModel, t: Trabajador, onCerrar: () -> Unit) {
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+                }
+                if (tablet) Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { datos() }
+                    Box(Modifier.weight(1.5f)) { calendario() }
+                } else { datos(); calendario() }
             }
         }
     }
@@ -125,7 +135,7 @@ private fun Celda(n: Int, kg: Double?, max: Double, hoy: Boolean, futuro: Boolea
     val p = MaterialTheme.colorScheme.primary
     val intensidad = if (kg != null && kg > 0) (0.25f + 0.75f * (kg / max).toFloat()).coerceIn(0f, 1f) else 0f
     Box(
-        modifier.padding(2.dp).aspectRatio(0.8f)
+        modifier.padding(2.dp).aspectRatio(if (com.efren.fincacafe.esTablet()) 1.4f else 0.8f)
             .background(if (intensidad > 0) p.copy(alpha = intensidad * 0.55f) else MaterialTheme.colorScheme.surfaceContainerHigh,
                 RoundedCornerShape(10.dp))
             .then(if (hoy) Modifier.background(p.copy(alpha = 0.08f), RoundedCornerShape(10.dp)) else Modifier)

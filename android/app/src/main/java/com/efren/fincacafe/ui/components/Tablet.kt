@@ -14,6 +14,6 @@ val ANCHO_MAX = 760.dp
 @Composable
 fun HojaCompleta(content: @Composable () -> Unit) = Surface(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Box(Modifier.widthIn(max = ANCHO_MAX).fillMaxSize()) { content() }
+        Box(Modifier.widthIn(max = 1200.dp).fillMaxSize()) { content() }
     }
 }
