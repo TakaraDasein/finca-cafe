@@ -20,8 +20,8 @@ android {
         applicationId = "com.efren.fincacafe"
         minSdk = 26
         targetSdk = 35 // subir al nivel exigido por Play al publicar
-        versionCode = 6
-        versionName = "0.4.0"
+        versionCode = 7
+        versionName = "0.5.0"
     }
 
     signingConfigs {
