@@ -1,10 +1,12 @@
 package com.efren.fincacafe.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -47,14 +49,26 @@ fun MesaScreen(vm: FincaViewModel, abrir: (Seccion) -> Unit) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Encabezado: fecha y resumen del día
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+        // Encabezado: la finca ilustrada, su nombre, la fecha y la luna
+        val anchoPantalla = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
+        Box(Modifier.fillMaxWidth().height(if (anchoPantalla >= 700) 210.dp else 170.dp)) {
+            if (anchoPantalla >= 700) {
+                // Tablet: la escena completa a la derecha, sobre una franja de cielo
+                Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(24.dp)))
+                IluPedacitoCielo(Modifier.align(Alignment.CenterEnd).padding(end = 56.dp).fillMaxHeight().aspectRatio(1.6f))
+            } else IluPedacitoCielo(Modifier.matchParentSize(), cubrir = true)
+            // Velo para que el texto se lea sobre el cielo
+            Box(Modifier.matchParentSize().background(
+                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                    listOf(Color(0xCC14100D), Color(0x0014100D))), RoundedCornerShape(24.dp)))
+            Column(Modifier.align(Alignment.TopStart).padding(16.dp)) {
                 Text(fecha.replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelLarge)
-                Text("La Mesa", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("Pedacito de Cielo", fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontWeight = FontWeight.Bold,
+                    fontSize = if (anchoPantalla >= 700) 38.sp else 30.sp, color = MaterialTheme.colorScheme.primary)
             }
-            AnimatedMoon(luna.iluminacion, luna.creciente, Modifier.size(44.dp))
+            AnimatedMoon(luna.iluminacion, luna.creciente, Modifier.align(Alignment.TopEnd).padding(12.dp).size(36.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Resumen("Hoy", "%.1f".format(kgHoy), "kg", Modifier.weight(1f), destacado = true)
@@ -73,34 +87,20 @@ fun MesaScreen(vm: FincaViewModel, abrir: (Seccion) -> Unit) {
             m, { abrir(Seccion.LOTES) }) { IluLotes(72.dp) } }
         val riegosT: @Composable (Modifier) -> Unit = { m -> Tarjeta("Riegos", if (diasRiego == null) "Sin registros" else "Último hace $diasRiego días",
             m, { abrir(Seccion.RIEGOS) }, alerta = diasRiego != null && diasRiego > 5) { IluRiego(72.dp) } }
-        if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 700) {
-            // Tablet: tablero de 3 columnas
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                cosecha(Modifier.weight(1f)); pagos(Modifier.weight(1f)); beneficio(Modifier.weight(1f))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                lotesT(Modifier.weight(1f)); riegosT(Modifier.weight(1f)); lunaT(Modifier.weight(1f))
-            }
-        } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Tarjeta("Cosecha", "%.1f kg hoy".format(kgHoy), Modifier.weight(1f), { abrir(Seccion.COSECHA) }) { IluCosecha() }
-                Tarjeta("Pagos", tarifa?.let { "${pesos(it.precioKg)} / kg" } ?: "Fija el precio", Modifier.weight(1f),
-                    { abrir(Seccion.PAGOS) }) { IluPagos() }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Tarjeta("Beneficio", if (activas == 0) "Sin tandas" else "$activas en proceso", Modifier.weight(1f),
-                    { abrir(Seccion.BENEFICIO) }) { IluBeneficio() }
-                Tarjeta("Luna", luna.fase.nombre, Modifier.weight(1f), { abrir(Seccion.LUNA) }, oscura = true) {
-                    AnimatedMoon(luna.iluminacion, luna.creciente, Modifier.size(72.dp))
-                }
-            }
-            TarjetaAncha("Lotes", "${lotes.size} lotes · ${"%.0f".format(resumen.sumOf { it.kilos })} kg esta cosecha",
-                { abrir(Seccion.LOTES) }) { IluLotes(64.dp) }
-            TarjetaAncha(
-                "Riegos",
-                if (diasRiego == null) "Sin registros" else "Último hace $diasRiego días",
-                { abrir(Seccion.RIEGOS) }, alerta = diasRiego != null && diasRiego > 5,
-            ) { IluRiego(64.dp) }
+        // Carrusel horizontal de tarjetas: se desliza con el dedo y se detiene en cada tarjeta.
+        val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 700
+        val anchoT = if (tablet) 260.dp else 168.dp
+        val tarjetas = listOf(cosecha, pagos, beneficio, lotesT, riegosT, lunaT)
+        val estado = androidx.compose.foundation.lazy.rememberLazyListState()
+        Text("Desliza para ver más  ›", style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.foundation.lazy.LazyRow(
+            state = estado,
+            flingBehavior = androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior(estado),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            items(tarjetas.size) { i -> tarjetas[i](Modifier.width(anchoT)) }
         }
         TarjetaRespaldo()
         Spacer(Modifier.height(80.dp)) // espacio para el botón flotante

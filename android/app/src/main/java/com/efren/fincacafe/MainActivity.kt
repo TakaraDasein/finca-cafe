@@ -56,10 +56,10 @@ class MainActivity : ComponentActivity() {
 
                 Scaffold { pad ->
                   Row(Modifier.padding(pad).fillMaxSize()) {
-                    if (tablet) Riel(ruta, irMesa, abrir) { acciones = true }
+                    if (tablet && ruta != "portada" && ruta != null) Riel(ruta, irMesa, abrir) { acciones = true }
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
                         NavHost(
-                            nav, startDestination = "mesa",
+                            nav, startDestination = "portada",
                             modifier = if (tablet) Modifier.fillMaxSize().padding(horizontal = 8.dp)
                                 else Modifier.widthIn(max = ANCHO_MAX).fillMaxHeight(),
                             enterTransition = { slideInHorizontally { it / 4 } + fadeIn() },
@@ -67,6 +67,10 @@ class MainActivity : ComponentActivity() {
                             popEnterTransition = { fadeIn() },
                             popExitTransition = { slideOutHorizontally { it / 4 } + fadeOut() },
                         ) {
+                            composable("portada") {
+                                val aMesa = { nav.navigate("mesa") { popUpTo("portada") { inclusive = true } } }
+                                PortadaScreen(entrar = aMesa, abrir = { aMesa(); abrir(it) })
+                            }
                             composable("mesa") {
                                 Box(Modifier.fillMaxSize()) {
                                     MesaScreen(vm, abrir)

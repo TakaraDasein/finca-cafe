@@ -8,7 +8,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="Finca Café"
+        android:label="Pedacito de Cielo"
         android:supportsRtl="true"
         android:theme="@style/Theme.FincaCafe">
         <activity

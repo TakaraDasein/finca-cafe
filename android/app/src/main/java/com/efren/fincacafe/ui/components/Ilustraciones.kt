@@ -388,3 +388,70 @@ fun IluEtapa(etapa: String?, tam: Dp = 64.dp, modifier: Modifier = Modifier) = w
     "TOSTION" -> IluTostion(tam, modifier)
     else -> IluEmpaque(tam, modifier)
 }
+
+/**
+ * Portada "Pedacito de Cielo": cielo con estrellas, sol que asoma, nubes que pasan,
+ * montañas, surcos de café con granos rojos y la casa de la finca con humo. Lienzo 160×100.
+ */
+@Composable
+fun IluPedacitoCielo(modifier: Modifier = Modifier, cubrir: Boolean = false) {
+    val inf = rememberInfiniteTransition(label = "cielo")
+    val t by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(12_000, easing = LinearEasing)), label = "t")
+    Canvas(modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp))) {
+        val k = if (cubrir) maxOf(size.width / 160f, size.height / 100f) else minOf(size.width / 160f, size.height / 100f)
+        translate((size.width - 160f * k) / 2f, if (cubrir) size.height - 100f * k else (size.height - 100f * k) / 2f) {
+            scale(k, k, pivot = Offset.Zero) {
+                // Estrellas que titilan
+                listOf(14f to 10f, 34f to 20f, 58f to 8f, 96f to 14f, 122f to 6f, 146f to 18f, 78f to 24f).forEachIndexed { i, (x, y) ->
+                    drawCircle(Tinta.linea.copy(alpha = .25f + .6f * onda(t, 2.5f, i * .7f)), 1.1f, Offset(x, y))
+                }
+                // Sol
+                val sy = 40f - 3f * onda(t, 6f)
+                rotate(360f * ciclo(t, 24f), pivot = Offset(118f, sy)) {
+                    for (a in 0 until 12) rotate(a * 30f, pivot = Offset(118f, sy)) {
+                        drawLine(Tinta.c1.copy(alpha = .7f), Offset(118f, sy - 14f), Offset(118f, sy - 18f), 1.6f, StrokeCap.Round)
+                    }
+                }
+                drawCircle(Color(0xFFE8C07A), 10f, Offset(118f, sy))
+                // Nubes que pasan
+                listOf(0f to 30f, 6f to 18f).forEachIndexed { i, (d, y) ->
+                    val x = -30f + 220f * ciclo(t, 12f, d)
+                    translate(x, y) {
+                        trazo("M0 6 C0 2 4 0 7 2 C9 -2 15 -2 17 2 C21 1 24 4 22 7 Z", Tinta.linea.copy(alpha = .55f), 1.6f)
+                    }
+                }
+                // Montañas lejanas y cercanas
+                relleno("M0 62 L26 40 L44 52 L70 30 L96 50 L116 42 L160 60 L160 100 L0 100 Z", Color(0xFF2E2620))
+                trazo("M0 62 L26 40 L44 52 L70 30 L96 50 L116 42 L160 60", Tinta.linea2, 1.6f)
+                trazo("M64 35 L70 30 L76 35", Tinta.linea, 1.6f) // nieve en la cima
+                relleno("M0 76 C30 60 60 62 84 72 C108 62 136 62 160 72 L160 100 L0 100 Z", Color(0xFF241D18))
+                trazo("M0 76 C30 60 60 62 84 72 C108 62 136 62 160 72", Tinta.linea, 2f)
+                // Surcos de café con matas y granos
+                val dash = PathEffect.dashPathEffect(floatArrayOf(3f, 4f), -14f * ciclo(t, 4f))
+                trazo("M4 86 C34 72 62 74 86 82", Tinta.hoja, 2f, dash)
+                trazo("M8 96 C40 82 70 84 100 94", Tinta.hoja, 2f, dash)
+                trazo("M92 84 C114 76 136 76 156 82", Tinta.hoja, 2f, dash)
+                listOf(16f to 82f, 36f to 77f, 56f to 77f, 28f to 90f, 52f to 87f, 76f to 88f, 106f to 80f, 128f to 78f, 148f to 80f)
+                    .forEachIndexed { i, (x, y) ->
+                        relleno("M${x} ${y} c-3 0-5-3-5-6 c3 0 5 2 5 6z", Tinta.hoja.copy(alpha = .85f))
+                        relleno("M${x} ${y} c3 0 5-3 5-6 c-3 0-5 2-5 6z", Tinta.hoja)
+                        drawCircle(Color(0xFFC0392B).copy(alpha = .6f + .4f * onda(t, 3f, i * .4f)), 1.3f, Offset(x + 1.5f, y - 1f))
+                    }
+                // Casa de la finca
+                translate(66f, 56f) {
+                    relleno("M0 10 L10 2 L20 10 Z", Tinta.c3)
+                    trazo("M0 10 L10 2 L20 10", Tinta.c1, 1.6f)
+                    relleno("M3 10 H17 V20 H3 Z", Color(0xFF3A2E25))
+                    trazo("M3 10 V20 H17 V10", Tinta.linea, 1.4f)
+                    relleno("M8 14 H12 V20 H8 Z", Tinta.c1)
+                    // Humo de la chimenea
+                    trazo("M15 5 V1", Tinta.linea2, 1.4f)
+                    for (i in 0 until 3) {
+                        val f = ciclo(t, 3f, -i * 1f)
+                        drawCircle(Tinta.linea2.copy(alpha = .5f * (1 - f)), 1.2f + 2f * f, Offset(15f + 4f * f, -1f - 10f * f))
+                    }
+                }
+            }
+        }
+    }
+}
