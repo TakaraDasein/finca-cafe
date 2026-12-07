@@ -1,5 +1,8 @@
 package com.efren.fincacafe.ui.screens
 
+import com.efren.fincacafe.ui.theme.color
+import androidx.compose.foundation.BorderStroke
+
 import androidx.compose.foundation.lazy.grid.items
 
 import androidx.compose.foundation.clickable
@@ -89,11 +92,14 @@ internal fun TarjetaTanda(vm: FincaViewModel, r: TandaResumen, onClick: () -> Un
     val terminada = r.tanda.finMillis != null
     var avanzar by remember { mutableStateOf(false) }
     var medir by remember { mutableStateOf(false) }
+    val ce = if (terminada) Etapa.EMPAQUE.color else e?.color ?: MaterialTheme.colorScheme.primary
 
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = com.efren.fincacafe.ui.theme.tinte(ce, .12f)),
+        border = BorderStroke(1.dp, ce.copy(alpha = .5f))) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                Surface(shape = RoundedCornerShape(18.dp), color = ce.copy(alpha = .18f)) {
                     Box(Modifier.padding(6.dp)) { IluEtapa(if (terminada) "EMPAQUE" else r.etapaActual, 72.dp) }
                 }
                 Spacer(Modifier.width(14.dp))
@@ -101,7 +107,7 @@ internal fun TarjetaTanda(vm: FincaViewModel, r: TandaResumen, onClick: () -> Un
                     Text(
                         if (terminada) "Terminada" else e?.nombre ?: "",
                         style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                        color = if (alerta) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        color = if (alerta) MaterialTheme.colorScheme.error else ce,
                     )
                     Text(
                         if (terminada) "Proceso total ${duracion(r.tanda.finMillis!! - r.tanda.inicioMillis)}"
@@ -118,27 +124,31 @@ internal fun TarjetaTanda(vm: FincaViewModel, r: TandaResumen, onClick: () -> Un
             Spacer(Modifier.height(10.dp))
             val idx = if (terminada) metodo.etapas.size else metodo.etapas.indexOf(e)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                metodo.etapas.forEachIndexed { i, _ ->
-                    Box(Modifier.weight(1f).height(6.dp).background(
+                metodo.etapas.forEachIndexed { i, et ->
+                    Box(Modifier.weight(1f).height(if (i == idx) 8.dp else 6.dp).background(
                         when {
-                            i < idx -> MaterialTheme.colorScheme.secondary
-                            i == idx -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.outlineVariant
+                            i < idx -> et.color.copy(alpha = .75f)
+                            i == idx -> et.color
+                            else -> et.color.copy(alpha = .15f)
                         }, RoundedCornerShape(3.dp)))
                 }
             }
             Row(Modifier.padding(top = 4.dp)) {
                 metodo.etapas.forEachIndexed { i, et ->
                     Text(et.nombre.take(5), Modifier.weight(1f), fontSize = 10.sp, maxLines = 1,
-                        color = if (i == idx) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        fontWeight = if (i == idx) FontWeight.Bold else null,
+                        color = if (i <= idx) et.color else MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (!terminada && r.etapaId != null) {
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (e == Etapa.SECADO || e == Etapa.FERMENTACION || e == Etapa.TOSTION)
-                        OutlinedButton({ medir = true }) { Text(if (e == Etapa.SECADO) "Humedad" else "Temp.") }
-                    Button({ avanzar = true }, Modifier.weight(1f)) {
+                        OutlinedButton({ medir = true }, border = BorderStroke(1.dp, ce),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = ce)) { Text(if (e == Etapa.SECADO) "Humedad" else "Temp.") }
+                    // El botón lleva el color de la etapa a la que se pasa
+                    Button({ avanzar = true }, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(
+                        containerColor = siguiente?.color ?: Etapa.EMPAQUE.color, contentColor = Color(0xFF1A1410))) {
                         Text(if (siguiente != null) "Pasar a ${siguiente.nombre} ›" else "Terminar tanda ✓", maxLines = 1)
                     }
                 }
@@ -290,12 +300,13 @@ fun TandaDetalle(vm: FincaViewModel, id: Long, onCerrar: () -> Unit) {
                     }
                 }
                 item {
-                    Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.fillMaxWidth()) {
+                    val ce = if (t.finMillis != null) Etapa.EMPAQUE.color else actual?.color ?: MaterialTheme.colorScheme.primary
+                    Surface(shape = RoundedCornerShape(26.dp), color = com.efren.fincacafe.ui.theme.tinte(ce, .14f),
+                        border = BorderStroke(1.dp, ce.copy(alpha = .5f)), modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             IluEtapa(if (t.finMillis != null) "EMPAQUE" else abierta?.etapa, 140.dp)
                             Text(if (t.finMillis != null) "Terminada" else actual?.nombre ?: "",
-                                style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                                style = MaterialTheme.typography.headlineSmall, color = ce)
                             abierta?.let { Text("lleva ${duracion(now - it.inicioMillis)}") }
                         }
                     }
@@ -322,7 +333,8 @@ fun TandaDetalle(vm: FincaViewModel, id: Long, onCerrar: () -> Unit) {
                 item {
                     Spacer(Modifier.height(8.dp))
                     if (abierta != null && actual != null) {
-                        Button({ avanzar = true }, Modifier.fillMaxWidth()) {
+                        Button({ avanzar = true }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(
+                            containerColor = siguiente?.color ?: Etapa.EMPAQUE.color, contentColor = Color(0xFF1A1410))) {
                             Text(if (siguiente != null) "Terminar ${actual.nombre.lowercase()} → ${siguiente.nombre}" else "Terminar ${actual.nombre.lowercase()} y cerrar tanda")
                         }
                         OutlinedButton({ medir = true }, Modifier.fillMaxWidth()) { Text("Registrar humedad / temperatura") }
@@ -369,9 +381,9 @@ private fun PasoEtapa(e: Etapa, reg: EtapaTanda?, lecturas: List<Medicion>, kgCe
     val enCurso = reg != null && reg.finMillis == null
     val hecho = reg?.finMillis != null
     val color = when {
-        enCurso -> MaterialTheme.colorScheme.primary
-        hecho -> MaterialTheme.colorScheme.secondary
-        else -> MaterialTheme.colorScheme.outlineVariant
+        enCurso -> e.color
+        hecho -> e.color.copy(alpha = .7f)
+        else -> e.color.copy(alpha = .35f)
     }
     Row {
         Box(Modifier.padding(top = 4.dp).size(14.dp).let {
@@ -380,7 +392,7 @@ private fun PasoEtapa(e: Etapa, reg: EtapaTanda?, lecturas: List<Medicion>, kgCe
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(e.nombre, fontWeight = if (enCurso) FontWeight.Bold else null,
-                color = if (reg == null) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified)
+                color = if (reg == null) MaterialTheme.colorScheme.onSurfaceVariant else e.color)
             if (reg != null) {
                 val dur = (reg.finMillis ?: now) - reg.inicioMillis
                 val alerta = enCurso && e.alertaHoras?.let { dur > it * 3_600_000L } == true

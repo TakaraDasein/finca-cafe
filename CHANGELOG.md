@@ -6,6 +6,9 @@
 - Cada sección toma su color en el título, una franja bajo el encabezado, botones, chips y tarjetas.
 - El carrusel de la Mesa, el resumen del día, los accesos de la portada, el menú **+** y el menú lateral de tablet
   usan el mismo color de cada apartado.
+- **Color por etapa del beneficio**: Revalse (azul), Despulpado (rojo), Fermentación (morado), Lavado (turquesa),
+  Secado (amarillo sol), Trilla (pergamino), Tostión (naranja fuego), Empaque (verde). La tarjeta de cada tanda,
+  su barra de progreso, el botón "Pasar a…" (con el color de la etapa siguiente) y la línea de tiempo usan esos colores.
 
 ## v0.5.0
 - **Asistente de primeros registros**: al instalar, la app pide el nombre de la finca, municipio, departamento,

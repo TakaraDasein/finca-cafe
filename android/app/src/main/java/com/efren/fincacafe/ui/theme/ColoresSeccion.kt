@@ -35,3 +35,15 @@ fun esquemaDe(s: Seccion): ColorScheme {
         surfaceContainerHighest = c.copy(alpha = .10f).compositeOver(cs.surfaceContainerHighest),
     )
 }
+
+/** Color propio de cada etapa del beneficio. */
+val com.efren.fincacafe.data.Etapa.color: Color get() = when (this) {
+    com.efren.fincacafe.data.Etapa.REVALSE -> Color(0xFF6FB3EA)      // agua del tanque
+    com.efren.fincacafe.data.Etapa.DESPULPADO -> Color(0xFFE8857A)   // pulpa roja
+    com.efren.fincacafe.data.Etapa.FERMENTACION -> Color(0xFFC59AE8) // fermento
+    com.efren.fincacafe.data.Etapa.LAVADO -> Color(0xFF5FD0D9)       // agua limpia
+    com.efren.fincacafe.data.Etapa.SECADO -> Color(0xFFF2C060)       // sol
+    com.efren.fincacafe.data.Etapa.TRILLA -> Color(0xFFD8BC94)       // pergamino
+    com.efren.fincacafe.data.Etapa.TOSTION -> Color(0xFFDB7E4E)      // fuego
+    com.efren.fincacafe.data.Etapa.EMPAQUE -> Color(0xFF8CCB8A)      // listo
+}
