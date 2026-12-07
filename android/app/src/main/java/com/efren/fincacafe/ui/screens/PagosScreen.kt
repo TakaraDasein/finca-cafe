@@ -57,7 +57,7 @@ fun PagosScreen(vm: FincaViewModel) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Precio general por kg", style = MaterialTheme.typography.labelMedium)
-                            Text(tarifa?.let { pesos(it.precioKg) } ?: "Sin definir", fontWeight = FontWeight.Bold,
+                            Text(tarifa?.let { pesos(it.precioKg) } ?: "Sin definir", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.titleLarge)
                         }
                         OutlinedButton({ captura = Captura.Precio }) { Text("Cambiar") }
@@ -86,7 +86,7 @@ fun PagosScreen(vm: FincaViewModel) {
                             Text("${"%.1f".format(pendientes[t.id] ?: 0.0)} kg" +
                                 (t.precioKg?.let { " · precio propio ${pesos(it)}" } ?: ""))
                         }
-                        Text(pesos(pend.total), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        Text(pesos(pend.total), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                     }
                     if (abierto == t.id) {
                         HorizontalDivider(Modifier.padding(vertical = 8.dp))
@@ -119,7 +119,7 @@ fun PagosScreen(vm: FincaViewModel) {
                 ListItem(
                     headlineContent = { Text(p.nombre) },
                     supportingContent = { Text("${dia(p.pago.desdeEpochDay)}–${dia(p.pago.hastaEpochDay)} · ${"%.1f".format(p.pago.kilos)} kg · pagado ${dia(p.pago.fechaPagoEpochDay)}") },
-                    trailingContent = { Text(pesos(p.pago.total), fontWeight = FontWeight.Bold) },
+                    trailingContent = { Text(pesos(p.pago.total), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) },
                 )
             }
         }
@@ -257,6 +257,7 @@ private fun AccionesPago(vm: FincaViewModel, p: PagoConNombre, onCerrar: () -> U
 private fun Linea(texto: String, valor: Long, negrita: Boolean = false) {
     Row(Modifier.fillMaxWidth()) {
         Text(texto, Modifier.weight(1f), fontWeight = if (negrita) FontWeight.Bold else null)
-        Text((if (valor < 0) "−" else "") + pesos(kotlin.math.abs(valor)), fontWeight = if (negrita) FontWeight.Bold else null)
+        Text((if (valor < 0) "−" else "") + pesos(kotlin.math.abs(valor)), fontWeight = if (negrita) FontWeight.Bold else null,
+            color = if (valor < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
     }
 }

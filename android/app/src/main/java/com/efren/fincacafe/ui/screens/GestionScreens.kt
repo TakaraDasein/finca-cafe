@@ -65,7 +65,9 @@ fun RecoleccionScreen(vm: FincaViewModel) {
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(t.nombre, fontWeight = FontWeight.Bold)
-                        Text("${"%.1f".format(kg)} kg" + (if (kg > 0) " · ${pesos(valores[t.id] ?: 0L)}" else ""))
+                        Text("${"%.1f".format(kg)} kg" + (if (kg > 0) " · ${pesos(valores[t.id] ?: 0L)}" else ""),
+                            color = if (kg > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.SemiBold)
                     }
                     TextButton(onClick = { vm.deshacer(t.id) }, enabled = kg > 0) { Text("↶") }
                     OutlinedButton(onClick = { vm.sumarKilos(t.id, 1.0) }) { Text("+1") }

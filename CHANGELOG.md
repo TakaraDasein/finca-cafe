@@ -6,6 +6,8 @@
 - Cada sección toma su color en el título, una franja bajo el encabezado, botones, chips y tarjetas.
 - El carrusel de la Mesa, el resumen del día, los accesos de la portada, el menú **+** y el menú lateral de tablet
   usan el mismo color de cada apartado.
+- **Cifras con el color de su apartado**: en Pagos los valores salen en verde (descuentos y anticipos en rojo);
+  en Cosecha los kilos del día en rojo cereza.
 - **Color por etapa del beneficio**: Revalse (azul), Despulpado (rojo), Fermentación (morado), Lavado (turquesa),
   Secado (amarillo sol), Trilla (pergamino), Tostión (naranja fuego), Empaque (verde). La tarjeta de cada tanda,
   su barra de progreso, el botón "Pasar a…" (con el color de la etapa siguiente) y la línea de tiempo usan esos colores.
